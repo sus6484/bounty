@@ -1047,8 +1047,19 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBgNsAqQ_Iv6-ApE-bKv2zdHPjjZBrDips",
+  authDomain: "bounty-2d851.firebaseapp.com",
+  projectId: "bounty-2d851",
+  storageBucket: "bounty-2d851.firebasestorage.app",
+  messagingSenderId: "361412559534",
+  appId: "1:361412559534:web:41d4fbb85c6d924dd5233f",
+};
 
 const STORAGE_KEY = "mystery-bounty-v1";
 const VOLUME_KEY = "mystery-bounty-volume";
@@ -1067,6 +1078,9 @@ let revealTimers = [];
 let revealFrame = 0;
 let fresh = { index: -1, until: 0 };
 let yesNoResolve = null;
+let cloudReady = false;
+let applyingCloud = false;
+let gameRef = null;
 
 const totalEl = document.getElementById("totalValue");
 const totalMeta = document.getElementById("totalMeta");
@@ -1284,31 +1298,78 @@ function normalizeOpens(data) {
   data.opens = opens;
 }
 
+function prepareState(data) {
+  if (!data || !Array.isArray(data.boxes) || !data.boxes.length) return null;
+  if (!data.boxes.every((box) => Number.isFinite(box.amount) && typeof box.opened === "boolean")) return null;
+  data.boxes = data.boxes.map((box) => ({
+    amount: Math.round(box.amount),
+    opened: box.opened === true,
+    name: typeof box.name === "string" ? box.name : "",
+  }));
+  if (!Array.isArray(data.tiers) || !sameComposition(data.tiers, data.boxes)) {
+    data.tiers = tiersFromBoxes(data.boxes);
+  }
+  data.tiers = data.tiers
+    .map((tier) => ({ amount: Math.round(tier.amount), count: Math.round(tier.count) }))
+    .sort((a, b) => b.amount - a.amount);
+  data.undo = undoStackFrom(data);
+  normalizeOpens(data);
+  data.version = 1;
+  if (verifyState(data)) return null;
+  return data;
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.boxes) || !data.boxes.length) return null;
-    if (!data.boxes.every((box) => Number.isFinite(box.amount) && typeof box.opened === "boolean")) return null;
-    if (!Array.isArray(data.tiers) || !sameComposition(data.tiers, data.boxes)) {
-      data.tiers = tiersFromBoxes(data.boxes);
-    }
-    data.tiers = data.tiers
-      .map((tier) => ({ amount: tier.amount, count: tier.count }))
-      .sort((a, b) => b.amount - a.amount);
-    data.undo = undoStackFrom(data);
-    normalizeOpens(data);
-    data.version = 1;
-    if (verifyState(data)) return null;
-    return data;
+    return prepareState(JSON.parse(raw));
   } catch (err) {
     return null;
   }
 }
 
+function statePayload(data) {
+  return {
+    version: 1,
+    tiers: data.tiers.map((tier) => ({ amount: tier.amount, count: tier.count })),
+    boxes: data.boxes.map((box) => ({ amount: box.amount, opened: box.opened === true, name: box.name || "" })),
+    undo: data.undo.slice(),
+    opens: data.opens.slice(),
+  };
+}
+
 function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+  if (!cloudReady || applyingCloud || !gameRef) return;
+  gameRef.set(statePayload(state)).catch(() => {});
+}
+
+function startCloud() {
+  if (!window.firebase) return;
+  firebase.initializeApp(firebaseConfig);
+  gameRef = firebase.firestore().collection("games").doc("current");
+  gameRef.onSnapshot((snap) => {
+    if (!snap.exists) {
+      cloudReady = true;
+      save();
+      return;
+    }
+    const incoming = prepareState(snap.data());
+    cloudReady = true;
+    if (!incoming) return;
+    if (JSON.stringify(statePayload(incoming)) === JSON.stringify(statePayload(state))) return;
+    applyingCloud = true;
+    state = incoming;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) {}
+    if (revealOpen) {
+      const openIndex = state.undo[state.undo.length - 1];
+      const stillOpen = Number.isInteger(openIndex) && state.boxes[openIndex] && state.boxes[openIndex].opened;
+      if (!stillOpen) closeReveal();
+    }
+    render();
+    applyingCloud = false;
+  });
 }
 
 function startingTotal() {
@@ -2364,6 +2425,7 @@ function init() {
   heroWrap.innerHTML = chestMarkup(96, "");
   bind();
   render();
+  startCloud();
 }
 
 init();
