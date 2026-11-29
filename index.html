@@ -26,6 +26,45 @@
     overflow: hidden; clip: rect(0,0,0,0); border: 0;
   }
 
+  #gate {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: #0c0a08;
+  }
+  .gate-card {
+    width: min(420px, calc(100vw - 32px));
+    padding: 28px 28px 24px;
+    text-align: center;
+    background: #16130f;
+    border: 2px solid #8d6a32;
+    border-radius: 10px;
+  }
+  .gate-card h1 {
+    margin: 8px 0 18px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .gate-card input {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    text-align: center;
+    letter-spacing: 0.28em;
+    background: #1a1612;
+    border: 1px solid #8d6a32;
+    border-radius: 6px;
+  }
+  .gate-error {
+    min-height: 1.4em;
+    margin: 0 0 12px;
+    color: #e7c27a;
+    font-size: 14px;
+  }
+  .gate-card .btn { width: 100%; padding: 12px 18px; font-size: 16px; }
   #app {
     position: relative;
     z-index: 1;
@@ -951,7 +990,16 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="gate">
+  <form class="gate-card" id="gateForm">
+    <div class="plaque-kicker">MYSTERY BOUNTY</div>
+    <h1>입장</h1>
+    <input id="gatePassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" autofocus>
+    <p class="gate-error" id="gateError" hidden>비밀번호가 맞지 않습니다.</p>
+    <button type="submit" class="btn gold">들어가기</button>
+  </form>
+</div>
+<div id="app" hidden>
   <header>
     <div></div>
     <div class="plaque">
@@ -1062,6 +1110,8 @@ const firebaseConfig = {
 };
 
 const STORAGE_KEY = "mystery-bounty-v1";
+const GATE_KEY = "mystery-bounty-gate";
+const GATE_PASSWORD = "4444";
 const VOLUME_KEY = "mystery-bounty-volume";
 const MUTE_KEY = "mystery-bounty-muted";
 const DEFAULT_TIERS = [
@@ -2428,7 +2478,27 @@ function init() {
   startCloud();
 }
 
-init();
+function openApp() {
+  document.getElementById("gate").hidden = true;
+  document.getElementById("app").hidden = false;
+  init();
+}
+
+const gateForm = document.getElementById("gateForm");
+const gatePassword = document.getElementById("gatePassword");
+const gateError = document.getElementById("gateError");
+gateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (gatePassword.value !== GATE_PASSWORD) {
+    gateError.hidden = false;
+    gatePassword.select();
+    return;
+  }
+  sessionStorage.setItem(GATE_KEY, "1");
+  openApp();
+});
+
+if (sessionStorage.getItem(GATE_KEY) === "1") openApp();
 </script>
 </body>
 </html>
