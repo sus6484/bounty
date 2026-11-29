@@ -973,6 +973,20 @@
     80% { transform: translate(3px, -1px); }
   }
 
+  #frame { width: 100%; height: 100%; }
+  html.desktop-frame, html.desktop-frame body { background: #0c0a08; }
+  html.desktop-frame #frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1600px;
+    height: 900px;
+    transform-origin: 0 0;
+  }
+  html.desktop-frame #frame,
+  html.desktop-frame #frame * { touch-action: none; }
+  html.desktop-frame #frame input { touch-action: auto; }
+
   @media (max-width: 1100px) {
     header { display: flex; flex-direction: column; align-items: center; }
     .header-actions { justify-content: center; max-width: none; }
@@ -990,6 +1004,7 @@
 </style>
 </head>
 <body>
+<div id="frame">
 <div id="gate">
   <form class="gate-card" id="gateForm">
     <div class="plaque-kicker">MYSTERY BOUNTY</div>
@@ -1093,6 +1108,7 @@
       <button type="button" class="btn gold" id="yesnoYes">네</button>
     </div>
   </div>
+</div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
@@ -1547,7 +1563,158 @@ function render(options) {
   requestAnimationFrame(fitToScreen);
 }
 
+const FRAME_W = 1600;
+const FRAME_H = 900;
+let frameScale = 1;
+let frameX = 0;
+let frameY = 0;
+let frameUserZoom = false;
+
+function isHandheld() {
+  return window.matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 900;
+}
+
+function frameFit() {
+  return Math.min(window.innerWidth / FRAME_W, window.innerHeight / FRAME_H);
+}
+
+function stageSize() {
+  const canvas = document.getElementById("fx");
+  if (canvas && canvas.clientWidth > 0) return { w: canvas.clientWidth, h: canvas.clientHeight };
+  return { w: window.innerWidth, h: window.innerHeight };
+}
+
+function toStage(clientX, clientY) {
+  const frame = document.getElementById("frame");
+  if (!frame || !document.documentElement.classList.contains("desktop-frame")) return { x: clientX, y: clientY };
+  const rect = frame.getBoundingClientRect();
+  const sx = rect.width ? FRAME_W / rect.width : 1;
+  const sy = rect.height ? FRAME_H / rect.height : 1;
+  return { x: (clientX - rect.left) * sx, y: (clientY - rect.top) * sy };
+}
+
+function applyFrameTransform() {
+  const frame = document.getElementById("frame");
+  frame.style.transform = "translate(" + frameX.toFixed(2) + "px," + frameY.toFixed(2) + "px) scale(" + frameScale + ")";
+}
+
+function clampFrame() {
+  const fit = frameFit();
+  frameScale = Math.max(fit, Math.min(fit * 4, frameScale));
+  const w = FRAME_W * frameScale;
+  const h = FRAME_H * frameScale;
+  if (w <= window.innerWidth + 1) frameX = (window.innerWidth - w) / 2;
+  else frameX = Math.min(0, Math.max(window.innerWidth - w, frameX));
+  if (h <= window.innerHeight + 1) frameY = (window.innerHeight - h) / 2;
+  else frameY = Math.min(0, Math.max(window.innerHeight - h, frameY));
+}
+
+function layoutFrame() {
+  const frame = document.getElementById("frame");
+  if (!frame) return;
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (!isHandheld()) {
+    document.documentElement.classList.remove("desktop-frame");
+    frame.style.transform = "";
+    frameUserZoom = false;
+    if (meta) meta.setAttribute("content", "width=device-width, initial-scale=1");
+    return;
+  }
+  document.documentElement.classList.add("desktop-frame");
+  if (meta) meta.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+  if (!frameUserZoom) {
+    frameScale = frameFit();
+    frameX = (window.innerWidth - FRAME_W * frameScale) / 2;
+    frameY = (window.innerHeight - FRAME_H * frameScale) / 2;
+  } else {
+    clampFrame();
+  }
+  applyFrameTransform();
+  if (typeof fx !== "undefined" && fx.ctx) fx.resize();
+}
+
+function bindFrameGestures() {
+  const frame = document.getElementById("frame");
+  const points = new Map();
+  let gesture = null;
+  let suppressClick = false;
+
+  function snapshot() {
+    const pts = [...points.values()];
+    const base = { scale: frameScale, x: frameX, y: frameY, px: 0, py: 0, dist: 1, cx: 0, cy: 0 };
+    if (!pts.length) return base;
+    base.px = pts[0].x;
+    base.py = pts[0].y;
+    if (pts.length >= 2) {
+      base.dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      base.cx = (pts[0].x + pts[1].x) / 2;
+      base.cy = (pts[0].y + pts[1].y) / 2;
+    }
+    return base;
+  }
+
+  frame.addEventListener("touchstart", (event) => {
+    if (!document.documentElement.classList.contains("desktop-frame")) return;
+    for (const t of event.changedTouches) points.set(t.identifier, { x: t.clientX, y: t.clientY });
+    gesture = snapshot();
+  }, { passive: true });
+
+  frame.addEventListener("touchmove", (event) => {
+    if (!document.documentElement.classList.contains("desktop-frame") || !gesture) return;
+    if (event.target.closest("input, textarea")) return;
+    for (const t of event.changedTouches) {
+      if (points.has(t.identifier)) points.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    const pts = [...points.values()];
+    if (pts.length >= 2) {
+      event.preventDefault();
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      const next = gesture.scale * (dist / gesture.dist);
+      const wx = (gesture.cx - gesture.x) / gesture.scale;
+      const wy = (gesture.cy - gesture.y) / gesture.scale;
+      frameScale = next;
+      frameX = cx - wx * frameScale;
+      frameY = cy - wy * frameScale;
+      frameUserZoom = true;
+      clampFrame();
+      applyFrameTransform();
+      suppressClick = true;
+      return;
+    }
+    if (pts.length === 1 && frameScale > frameFit() * 1.04) {
+      const dx = pts[0].x - gesture.px;
+      const dy = pts[0].y - gesture.py;
+      if (Math.hypot(dx, dy) > 8) {
+        event.preventDefault();
+        frameX = gesture.x + dx;
+        frameY = gesture.y + dy;
+        frameUserZoom = true;
+        clampFrame();
+        applyFrameTransform();
+        suppressClick = true;
+      }
+    }
+  }, { passive: false });
+
+  function endTouch(event) {
+    for (const t of event.changedTouches) points.delete(t.identifier);
+    gesture = points.size ? snapshot() : null;
+    if (suppressClick) setTimeout(() => { suppressClick = false; }, 400);
+  }
+  frame.addEventListener("touchend", endTouch);
+  frame.addEventListener("touchcancel", endTouch);
+  frame.addEventListener("click", (event) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+}
+
 function fitToScreen() {
+  layoutFrame();
   const inv = document.querySelector(".inventory");
   const board = document.querySelector(".board");
   const stage = document.querySelector(".stage");
@@ -2002,13 +2169,17 @@ const fx = {
   },
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.floor(window.innerWidth * dpr);
-    this.canvas.height = Math.floor(window.innerHeight * dpr);
+    const size = stageSize();
+    this.canvas.width = Math.floor(size.w * dpr);
+    this.canvas.height = Math.floor(size.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   },
   clear() {
     this.particles.length = 0;
-    if (this.ctx) this.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (this.ctx) {
+      const size = stageSize();
+      this.ctx.clearRect(0, 0, size.w, size.h);
+    }
   },
   kick() {
     if (!this.raf) this.raf = requestAnimationFrame(() => this.loop());
@@ -2135,7 +2306,8 @@ const fx = {
   },
   loop() {
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const view = stageSize();
+    ctx.clearRect(0, 0, view.w, view.h);
     const next = [];
     this.particles.forEach((p) => {
       if (p.delay > 0) {
@@ -2162,7 +2334,7 @@ const fx = {
       }
       p.life -= p.decay;
       if (p.rot != null) p.rot += p.vr;
-      if (p.life > 0 && p.y < window.innerHeight + 40) next.push(p);
+      if (p.life > 0 && p.y < view.h + 40) next.push(p);
     });
     this.particles = next;
     this.particles.forEach((p) => {
@@ -2317,9 +2489,11 @@ function showReveal(index) {
   document.getElementById("reclose").addEventListener("click", undoLast);
 
   const slot = boardGrid.querySelector('[data-index="' + index + '"]');
-  const rect = slot ? slot.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  const view = stageSize();
+  const rect = slot ? slot.getBoundingClientRect() : { left: view.w / 2, top: view.h / 2, width: 0, height: 0 };
+  const origin = slot ? toStage(rect.left + rect.width / 2, rect.top + rect.height / 2) : { x: view.w / 2, y: view.h / 2 };
+  const cx = origin.x;
+  const cy = origin.y;
 
   const burstAt = (el) => {
     const rays = reveal.querySelector(".rays");
@@ -2327,9 +2501,10 @@ function showReveal(index) {
     if (rays) rays.classList.add("on");
     if (shock) shock.classList.add("on");
     audio.playBurst(power);
-    const boxRect = el ? el.getBoundingClientRect() : { left: cx, top: cy, width: 0, height: 0 };
-    const mx = boxRect.left + boxRect.width / 2;
-    const my = boxRect.top + boxRect.height * 0.42;
+    const boxRect = el ? el.getBoundingClientRect() : null;
+    const hit = boxRect ? toStage(boxRect.left + boxRect.width / 2, boxRect.top + boxRect.height * 0.42) : { x: cx, y: cy };
+    const mx = hit.x;
+    const my = hit.y;
     fx.explode(mx, my, 0.7 + power * 0.85);
     flash();
     if (rank <= 1) document.body.classList.add("shake");
@@ -2338,11 +2513,11 @@ function showReveal(index) {
     const prize = reveal.querySelector(".prize");
     if (prize) prize.classList.add("in");
     audio.playFanfare(power);
-    fx.explode(window.innerWidth * 0.5, window.innerHeight * 0.22, 0.75 + power * 0.4);
-    fx.explode(window.innerWidth * 0.1, window.innerHeight * 0.2, 0.7 + power * 0.25);
-    fx.explode(window.innerWidth * 0.9, window.innerHeight * 0.18, 0.7 + power * 0.25);
-    fx.explode(window.innerWidth * 0.16, window.innerHeight * 0.7, 0.5 + power * 0.2);
-    fx.explode(window.innerWidth * 0.84, window.innerHeight * 0.66, 0.5 + power * 0.2);
+    fx.explode(view.w * 0.5, view.h * 0.22, 0.75 + power * 0.4);
+    fx.explode(view.w * 0.1, view.h * 0.2, 0.7 + power * 0.25);
+    fx.explode(view.w * 0.9, view.h * 0.18, 0.7 + power * 0.25);
+    fx.explode(view.w * 0.16, view.h * 0.7, 0.5 + power * 0.2);
+    fx.explode(view.w * 0.84, view.h * 0.66, 0.5 + power * 0.2);
     document.body.classList.remove("shake");
   };
   const showActions = () => {
@@ -2404,7 +2579,8 @@ function showReveal(index) {
         : rank === 1
           ? [[0.26, 0.18], [0.74, 0.16], [0.5, 0.12]]
           : [[0.34, 0.2], [0.66, 0.18]];
-      spots.forEach(([x, y]) => fx.explode(window.innerWidth * x, window.innerHeight * y, burst));
+      const burstView = stageSize();
+      spots.forEach(([x, y]) => fx.explode(burstView.w * x, burstView.h * y, burst));
       audio.playSpark(rank === 0 ? 1.4 : rank === 1 ? 1 : 0.7);
       flash();
       if (rank <= 1) document.body.classList.add("shake");
@@ -2413,9 +2589,10 @@ function showReveal(index) {
   }
   if (rank === 0) {
     later(() => {
-      fx.explode(window.innerWidth * 0.12, window.innerHeight * 0.28, 1.55);
-      fx.explode(window.innerWidth * 0.88, window.innerHeight * 0.26, 1.55);
-      fx.explode(window.innerWidth * 0.5, window.innerHeight * 0.08, 1.85);
+      const topView = stageSize();
+      fx.explode(topView.w * 0.12, topView.h * 0.28, 1.55);
+      fx.explode(topView.w * 0.88, topView.h * 0.26, 1.55);
+      fx.explode(topView.w * 0.5, topView.h * 0.08, 1.85);
       audio.playSpark(1.2);
       flash();
       document.body.classList.add("shake");
@@ -2650,7 +2827,15 @@ function bind() {
   resetBtn.addEventListener("click", resetGame);
   document.getElementById("resultsBtn").addEventListener("click", openResults);
   document.getElementById("closeResults").addEventListener("click", closeResults);
-  window.addEventListener("resize", fitToScreen);
+  let frameViewport = { w: window.innerWidth, h: window.innerHeight };
+  window.addEventListener("resize", () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (Math.abs(w - frameViewport.w) > 140 || Math.abs(h - frameViewport.h) > 180) frameUserZoom = false;
+    frameViewport = { w, h };
+    fitToScreen();
+  });
+  bindFrameGestures();
   volBtn.addEventListener("click", (event) => {
     event.stopPropagation();
     const open = volPop.hidden;
