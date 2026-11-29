@@ -1442,12 +1442,18 @@ function topAmount() {
   return state.tiers.reduce((max, tier) => Math.max(max, tier.amount), 0);
 }
 
+function prizeRank(amount) {
+  const ranks = [...new Set(state.tiers.map((tier) => tier.amount))].sort((a, b) => b - a);
+  const index = ranks.indexOf(amount);
+  return index < 0 ? 3 : index;
+}
+
 function prizePower(amount) {
-  const amounts = state.tiers.map((tier) => tier.amount);
-  const max = Math.max(...amounts);
-  const min = Math.min(...amounts);
-  if (max === min) return 0.86;
-  return 0.4 + ((amount - min) / (max - min)) * 0.6;
+  const rank = prizeRank(amount);
+  if (rank === 0) return 1.75;
+  if (rank === 1) return 1.2;
+  if (rank === 2) return 0.82;
+  return 0.42;
 }
 
 function chestPxForCount() {
@@ -1764,13 +1770,15 @@ const audio = {
     const ctx = this.ensure();
     if (!ctx || this.muted) return;
     const t = ctx.currentTime;
-    const notes = power > 0.82
-      ? [523.25, 659.25, 783.99, 1046.5]
-      : power > 0.58
-        ? [523.25, 659.25, 783.99]
-        : [659.25, 987.77];
-    notes.forEach((freq, i) => this.tone(freq, "triangle", t + i * 0.09, 0.32, 0.11 + power * 0.05));
-    const ticks = 6 + Math.round(power * 10);
+    const notes = power >= 1.5
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : power >= 1.05
+        ? [523.25, 659.25, 783.99, 1046.5]
+        : power >= 0.7
+          ? [523.25, 659.25, 783.99]
+          : [659.25, 987.77];
+    notes.forEach((freq, i) => this.tone(freq, "triangle", t + i * 0.09, 0.32, 0.1 + Math.min(power, 1.4) * 0.04));
+    const ticks = power >= 1.5 ? 22 : power >= 1.05 ? 16 : power >= 0.7 ? 11 : 6;
     for (let i = 0; i < ticks; i++) {
       this.tone(1100 + Math.random() * 1600, "sine", t + 0.04 + i * 0.042, 0.08, 0.045);
     }
@@ -1812,8 +1820,8 @@ const fx = {
         vy: Math.sin(angle) * speed,
         g: 0.028 + Math.random() * 0.02,
         life: 1,
-        decay: 0.0045 + Math.random() * 0.005,
-        size: 1.6 + Math.random() * 2.2,
+        decay: (0.0042 + Math.random() * 0.0045) / (0.72 + power * 0.35),
+        size: (1.7 + Math.random() * 2.3) * (0.82 + power * 0.55),
         color: colors[i % colors.length],
         kind: "spark",
       });
@@ -1829,12 +1837,12 @@ const fx = {
         g: 0.012,
         life: 1,
         decay: 0.018,
-        size: 2.2,
+        size: 2.2 * (0.85 + power * 0.4),
         color: "#fff4c8",
         kind: "streak",
       });
     }
-    if (this.particles.length > 1800) this.particles.splice(0, this.particles.length - 1800);
+    if (this.particles.length > 3200) this.particles.splice(0, this.particles.length - 3200);
     this.kick();
   },
   treasure(x, y, power) {
@@ -2077,6 +2085,7 @@ function closeResults() {
 
 function showReveal(index) {
   const box = state.boxes[index];
+  const rank = prizeRank(box.amount);
   const power = prizePower(box.amount);
   const isTop = box.amount === topAmount() && state.tiers.length > 1;
   const width = String(state.boxes.length).length;
@@ -2116,9 +2125,9 @@ function showReveal(index) {
     const boxRect = el ? el.getBoundingClientRect() : { left: cx, top: cy, width: 0, height: 0 };
     const mx = boxRect.left + boxRect.width / 2;
     const my = boxRect.top + boxRect.height * 0.42;
-    fx.explode(mx, my, 0.85 + power * 0.4);
+    fx.explode(mx, my, 0.7 + power * 0.85);
     flash();
-    if (power > 0.55) document.body.classList.add("shake");
+    if (rank <= 1) document.body.classList.add("shake");
   };
   const showPrize = () => {
     const prize = reveal.querySelector(".prize");
@@ -2181,15 +2190,31 @@ function showReveal(index) {
     burstAt(stage);
   }, popAt);
   later(showPrize, 3300);
-  if (power > 0.75) {
+  if (rank <= 2) {
     later(() => {
-      fx.explode(window.innerWidth * 0.32, window.innerHeight * 0.28, 0.9);
-      fx.explode(window.innerWidth * 0.68, window.innerHeight * 0.26, 0.9);
-      audio.playBurst(1);
+      const burst = rank === 0 ? 1.7 : rank === 1 ? 1.15 : 0.78;
+      const spots = rank === 0
+        ? [[0.18, 0.16], [0.82, 0.14], [0.5, 0.1], [0.32, 0.42], [0.68, 0.4]]
+        : rank === 1
+          ? [[0.26, 0.18], [0.74, 0.16], [0.5, 0.12]]
+          : [[0.34, 0.2], [0.66, 0.18]];
+      spots.forEach(([x, y]) => fx.explode(window.innerWidth * x, window.innerHeight * y, burst));
+      audio.playBurst(rank === 0 ? 1.45 : rank === 1 ? 1.05 : 0.72);
+      flash();
+      if (rank <= 1) document.body.classList.add("shake");
+      later(() => document.body.classList.remove("shake"), rank === 0 ? 620 : 420);
+    }, 3680);
+  }
+  if (rank === 0) {
+    later(() => {
+      fx.explode(window.innerWidth * 0.12, window.innerHeight * 0.28, 1.55);
+      fx.explode(window.innerWidth * 0.88, window.innerHeight * 0.26, 1.55);
+      fx.explode(window.innerWidth * 0.5, window.innerHeight * 0.08, 1.85);
+      audio.playBurst(1.35);
       flash();
       document.body.classList.add("shake");
-      later(() => document.body.classList.remove("shake"), 420);
-    }, 3920);
+      later(() => document.body.classList.remove("shake"), 520);
+    }, 4380);
   }
   later(showActions, 4700);
 }
