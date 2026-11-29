@@ -1628,9 +1628,9 @@ const audio = {
       this.master.gain.value = this.volume / 100;
       this.muted = this.volume <= 0;
       const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 18;
-      comp.ratio.value = 6;
+      comp.threshold.value = -8;
+      comp.knee.value = 10;
+      comp.ratio.value = 3;
       comp.attack.value = 0.003;
       comp.release.value = 0.18;
       this.master.connect(comp);
@@ -1681,6 +1681,14 @@ const audio = {
       osc.frequency.exponentialRampToValueAtTime(180, t + i * 0.035 + 0.08);
     });
   },
+  noise(ctx, dur) {
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    return src;
+  },
   playRoll(seconds) {
     const ctx = this.ensure();
     if (!ctx || this.muted) return;
@@ -1690,23 +1698,18 @@ const audio = {
     bus.connect(this.master);
     this.rollBus = bus;
     const t0 = ctx.currentTime;
-    let at = 0.04;
+    let at = 0.02;
     let n = 0;
-    while (at < seconds - 0.05 && n < 32) {
-      const u = at / seconds;
-      const gap = 0.18 * (1 - u) + 0.046;
-      const dur = 0.05;
-      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
+    while (at < seconds - 0.04 && n < 52) {
+      const u = Math.min(1, at / seconds);
+      const gap = 0.22 * Math.pow(1 - u, 1.2) + 0.038;
+      const peak = 0.18 + u * u * 0.5;
+      const dur = 0.09;
+      const src = this.noise(ctx, dur);
       const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 240 + u * 1100;
-      filter.Q.value = 0.7;
+      filter.type = "lowpass";
+      filter.frequency.value = 160 + u * 280;
       const gain = ctx.createGain();
-      const peak = 0.07 + u * u * 0.2;
       gain.gain.setValueAtTime(0.0001, t0 + at);
       gain.gain.exponentialRampToValueAtTime(peak, t0 + at + 0.008);
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
@@ -1717,15 +1720,16 @@ const audio = {
       src.stop(t0 + at + dur + 0.02);
       const osc = ctx.createOscillator();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(78 + u * 36, t0 + at);
+      osc.frequency.setValueAtTime(168 + u * 50, t0 + at);
+      osc.frequency.exponentialRampToValueAtTime(52, t0 + at + 0.09);
       const og = ctx.createGain();
       og.gain.setValueAtTime(0.0001, t0 + at);
-      og.gain.exponentialRampToValueAtTime(0.035 + u * 0.06, t0 + at + 0.01);
-      og.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.08);
+      og.gain.exponentialRampToValueAtTime(peak * 0.95, t0 + at + 0.008);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.11);
       osc.connect(og);
       og.connect(bus);
       osc.start(t0 + at);
-      osc.stop(t0 + at + 0.1);
+      osc.stop(t0 + at + 0.13);
       at += gap;
       n += 1;
     }
@@ -1734,37 +1738,80 @@ const audio = {
     const ctx = this.ensure();
     if (!ctx || this.muted) return;
     const t = ctx.currentTime;
-    const dur = 0.42 + power * 0.28;
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
+    const scale = 0.9 + Math.min(power, 1.8) * 0.22;
+    const boom = ctx.createOscillator();
+    boom.type = "sine";
+    boom.frequency.setValueAtTime(96, t);
+    boom.frequency.exponentialRampToValueAtTime(28, t + 0.55);
+    const boomGain = ctx.createGain();
+    boomGain.gain.setValueAtTime(0.0001, t);
+    boomGain.gain.exponentialRampToValueAtTime(0.82 * scale, t + 0.012);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
+    boom.connect(boomGain);
+    boomGain.connect(this.master);
+    boom.start(t);
+    boom.stop(t + 0.66);
+
+    const crack = this.noise(ctx, 0.12);
+    const crackFilter = ctx.createBiquadFilter();
+    crackFilter.type = "highpass";
+    crackFilter.frequency.value = 1400;
+    const crackGain = ctx.createGain();
+    crackGain.gain.setValueAtTime(0.0001, t);
+    crackGain.gain.exponentialRampToValueAtTime(0.55 * scale, t + 0.004);
+    crackGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    crack.connect(crackFilter);
+    crackFilter.connect(crackGain);
+    crackGain.connect(this.master);
+    crack.start(t);
+    crack.stop(t + 0.14);
+
+    const body = this.noise(ctx, 0.4);
+    const bodyFilter = ctx.createBiquadFilter();
+    bodyFilter.type = "lowpass";
+    bodyFilter.frequency.value = 420;
+    const bodyGain = ctx.createGain();
+    bodyGain.gain.setValueAtTime(0.0001, t);
+    bodyGain.gain.exponentialRampToValueAtTime(0.48 * scale, t + 0.02);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    body.connect(bodyFilter);
+    bodyFilter.connect(bodyGain);
+    bodyGain.connect(this.master);
+    body.start(t);
+    body.stop(t + 0.42);
+  },
+  playPour(power) {
+    const ctx = this.ensure();
+    if (!ctx || this.muted) return;
+    const t0 = ctx.currentTime;
+    const span = 1.15 + Math.min(power, 1.8) * 0.35;
+    const count = Math.round(58 + Math.min(power, 1.8) * 28);
+    for (let i = 0; i < count; i++) {
+      const u = i / count;
+      const at = Math.pow(u, 0.62) * span;
+      const freq = 700 + Math.random() * 3400;
+      this.tone(freq, "triangle", t0 + at, 0.05, 0.09 + Math.random() * 0.07);
+      if (i % 3 === 0) this.tone(180 + Math.random() * 220, "sine", t0 + at, 0.04, 0.05);
+    }
+  },
+  playSpark(power) {
+    const ctx = this.ensure();
+    if (!ctx || this.muted) return;
+    const t = ctx.currentTime;
+    const src = this.noise(ctx, 0.08);
     const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = 700 + power * 900;
-    filter.Q.value = 0.65;
+    filter.type = "highpass";
+    filter.frequency.value = 1800;
     const gain = ctx.createGain();
+    const peak = 0.12 + Math.min(power, 1.6) * 0.06;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.28 + power * 0.18, t + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    gain.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(this.master);
     src.start(t);
-
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(120 + power * 50, t);
-    osc.frequency.exponentialRampToValueAtTime(36, t + 0.38);
-    const og = ctx.createGain();
-    og.gain.setValueAtTime(0.0001, t);
-    og.gain.exponentialRampToValueAtTime(0.34 + power * 0.16, t + 0.02);
-    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
-    osc.connect(og);
-    og.connect(this.master);
-    osc.start(t);
-    osc.stop(t + 0.45);
+    src.stop(t + 0.1);
   },
   playFanfare(power) {
     const ctx = this.ensure();
@@ -1776,11 +1823,14 @@ const audio = {
         ? [523.25, 659.25, 783.99, 1046.5]
         : power >= 0.7
           ? [523.25, 659.25, 783.99]
-          : [659.25, 987.77];
-    notes.forEach((freq, i) => this.tone(freq, "triangle", t + i * 0.09, 0.32, 0.1 + Math.min(power, 1.4) * 0.04));
-    const ticks = power >= 1.5 ? 22 : power >= 1.05 ? 16 : power >= 0.7 ? 11 : 6;
+          : [659.25, 783.99, 1046.5];
+    const chord = power >= 0.7 ? [523.25, 659.25, 783.99] : [523.25, 659.25];
+    chord.forEach((freq) => this.tone(freq, "triangle", t, 1.05, 0.11));
+    notes.forEach((freq, i) => this.tone(freq, "triangle", t + 0.08 + i * 0.11, 0.42, 0.24));
+    notes.forEach((freq, i) => this.tone(freq * 2, "sine", t + 0.08 + i * 0.11, 0.28, 0.07));
+    const ticks = power >= 1.5 ? 18 : power >= 1.05 ? 14 : power >= 0.7 ? 10 : 7;
     for (let i = 0; i < ticks; i++) {
-      this.tone(1100 + Math.random() * 1600, "sine", t + 0.04 + i * 0.042, 0.08, 0.045);
+      this.tone(1400 + Math.random() * 1800, "sine", t + 0.12 + i * 0.055, 0.09, 0.08);
     }
   },
 };
@@ -2189,6 +2239,7 @@ function showReveal(index) {
     }
     burstAt(stage);
   }, popAt);
+  later(() => audio.playPour(power), popAt + 160);
   later(showPrize, 3300);
   if (rank <= 2) {
     later(() => {
@@ -2199,7 +2250,7 @@ function showReveal(index) {
           ? [[0.26, 0.18], [0.74, 0.16], [0.5, 0.12]]
           : [[0.34, 0.2], [0.66, 0.18]];
       spots.forEach(([x, y]) => fx.explode(window.innerWidth * x, window.innerHeight * y, burst));
-      audio.playBurst(rank === 0 ? 1.45 : rank === 1 ? 1.05 : 0.72);
+      audio.playSpark(rank === 0 ? 1.4 : rank === 1 ? 1 : 0.7);
       flash();
       if (rank <= 1) document.body.classList.add("shake");
       later(() => document.body.classList.remove("shake"), rank === 0 ? 620 : 420);
@@ -2210,7 +2261,7 @@ function showReveal(index) {
       fx.explode(window.innerWidth * 0.12, window.innerHeight * 0.28, 1.55);
       fx.explode(window.innerWidth * 0.88, window.innerHeight * 0.26, 1.55);
       fx.explode(window.innerWidth * 0.5, window.innerHeight * 0.08, 1.85);
-      audio.playBurst(1.35);
+      audio.playSpark(1.2);
       flash();
       document.body.classList.add("shake");
       later(() => document.body.classList.remove("shake"), 520);
