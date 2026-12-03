@@ -7,18 +7,38 @@
 <title>미스터리 바운티</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
+  :root {
+    --font-display: Cinzel, "Times New Roman", serif;
+    --font-ui: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-num: Inter, Pretendard, "Segoe UI", sans-serif;
+    --font-prize: "Nanum Myeongjo", Batang, serif;
+  }
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body {
-    font-family: "Nanum Myeongjo", "Noto Sans KR", "Batang", serif;
+    font-family: var(--font-ui);
+    font-weight: 400;
+    letter-spacing: 0;
     color: #f3e6c8;
     background: #0c0a08;
     overflow: hidden;
   }
-  button, input { font: inherit; color: inherit; }
+  button, input, select, textarea {
+    font-family: var(--font-ui);
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: 0;
+    color: inherit;
+  }
+  input::placeholder, textarea::placeholder {
+    font-family: var(--font-ui);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
   button { cursor: pointer; touch-action: manipulation; }
   :focus-visible { outline: 2px solid #f0d78c; outline-offset: 3px; }
   .sr-only {
@@ -44,16 +64,20 @@
   }
   .gate-card h1 {
     margin: 8px 0 18px;
+    font-family: var(--font-ui);
     font-size: 28px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
+    font-weight: 700;
+    letter-spacing: 0;
   }
   .gate-card input {
     width: 100%;
     margin-bottom: 10px;
     padding: 12px 14px;
     text-align: center;
+    font-family: var(--font-num);
+    font-weight: 500;
     letter-spacing: 0.28em;
+    font-variant-numeric: tabular-nums;
     background: #1a1612;
     border: 1px solid #8d6a32;
     border-radius: 6px;
@@ -62,44 +86,33 @@
     min-height: 1.4em;
     margin: 0 0 12px;
     color: #e7c27a;
+    font-family: var(--font-ui);
     font-size: 14px;
+    font-weight: 400;
   }
   .gate-card .btn { width: 100%; padding: 12px 18px; font-size: 16px; }
   #app {
     position: relative;
     z-index: 1;
     height: 100%;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(500px, 1fr) minmax(0, 680px) minmax(410px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     padding: 14px 18px 16px;
-    gap: 12px;
+    column-gap: 12px;
+    row-gap: 12px;
+    container-type: inline-size;
   }
 
-  header {
+  header, main {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: start;
-    gap: 12px;
-  }
-  .brand {
-    justify-self: start;
-    align-self: center;
-    display: flex;
-    justify-content: center;
-    width: min(230px, 100%);
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     min-width: 0;
-    padding-top: 2px;
   }
-  .brand img {
-    display: block;
-    width: auto;
-    height: auto;
-    max-height: 78px;
-    max-width: 100%;
-    object-fit: contain;
-    object-position: center;
-  }
+  header { align-items: start; }
   .header-actions {
+    grid-column: 3;
     justify-self: end;
     display: flex;
     flex-wrap: wrap;
@@ -125,12 +138,14 @@
     box-shadow: 0 12px 28px rgba(0, 0, 0, .45);
   }
   .vol-pop input[type="range"] { width: 132px; accent-color: #e0b045; }
-  .vol-pop span { min-width: 2.4em; font-weight: 900; font-variant-numeric: tabular-nums; color: #f6e7c0; }
+  .vol-pop span { min-width: 2.4em; font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; color: #f6e7c0; }
 
   .plaque {
+    grid-column: 2;
     position: relative;
-    justify-self: center;
-    width: min(720px, 100%);
+    justify-self: stretch;
+    width: 100%;
+    max-width: 680px;
     text-align: center;
     padding: 12px 42px 14px;
     border-radius: 8px;
@@ -151,24 +166,62 @@
   .screw.s2 { top: 8px; right: 10px; }
   .screw.s3 { bottom: 8px; left: 10px; }
   .screw.s4 { bottom: 8px; right: 10px; }
+  .plaque-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 2px;
+  }
+  .plaque-brand img {
+    display: block;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    flex: 0 0 auto;
+  }
+  .plaque-brand .logo-metis,
+  .plaque-brand .logo-card {
+    position: absolute;
+    z-index: 2;
+  }
+  .plaque-brand .logo-metis { left: 28px; top: 30%; max-height: 58px; max-width: 76px; }
+  .plaque-brand .logo-card { right: 22px; top: 32%; max-height: 52px; max-width: 100px; }
   .plaque-kicker {
-    font-family: Cinzel, "Times New Roman", serif;
-    letter-spacing: .34em;
-    font-size: 12px;
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: .18em;
+    font-size: 26px;
     color: #f0d7a2;
-    padding-left: .34em;
+    white-space: nowrap;
   }
   .plaque-label {
-    margin-top: 4px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-family: var(--font-prize);
     font-size: 14px;
     font-weight: 700;
-    letter-spacing: .18em;
+    letter-spacing: 0.18em;
     color: #f6e4bc;
   }
+  .plaque-label::before,
+  .plaque-label::after {
+    content: "";
+    width: 118px;
+    height: 1px;
+    flex: 0 0 118px;
+    background: currentColor;
+  }
+  .plaque-brand .plaque-amount { margin: 0; padding-bottom: 0; }
   .plaque-amount {
     margin: 2px 0 0;
-    padding-bottom: 8px;
-    font-weight: 900;
+    padding-bottom: 2px;
+    font-family: var(--font-prize);
+    font-weight: 800;
     font-size: clamp(36px, 4.2vw, 62px);
     line-height: 1;
     letter-spacing: -0.03em;
@@ -198,11 +251,15 @@
     justify-content: center;
     border-radius: 6px;
     padding: 8px 14px;
+    font-family: var(--font-ui);
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 500;
+    letter-spacing: 0;
     border: 1px solid transparent;
     transition: transform .15s ease, filter .15s ease;
   }
+  .btn.gold { font-weight: 600; }
+  .header-actions .btn { font-weight: 500; }
   .btn:hover { transform: translateY(-1px); }
   .btn:active { transform: translateY(0); }
   .btn.gold {
@@ -233,13 +290,20 @@
   }
 
   main {
-    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .main-side {
+    grid-column: 1;
+    min-width: 0;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(168px, 230px) minmax(240px, 290px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
     gap: 10px;
   }
+  .board { grid-column: 2 / -1; }
   .panel {
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
     display: flex;
@@ -249,12 +313,12 @@
     padding: 10px 12px 12px;
   }
   .inventory {
-    background: #221c16;
+    background: #453c31;
     border-color: #8d6a32;
     box-shadow: inset 0 0 0 1px rgba(240, 210, 150, .12);
   }
   .board {
-    background: #161d28;
+    background: #141c28;
     border-color: #8d6a32;
     box-shadow: inset 0 0 0 1px rgba(240, 210, 150, .08);
   }
@@ -266,13 +330,96 @@
   .board .col-head span { color: #e4d2aa; }
   .stage {
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-width: 0;
+    min-height: 0;
     border-radius: 10px;
     border: 2px solid #8d6a32;
     background: #12100e;
     overflow: hidden;
     position: relative;
+    padding: 10px 10px 12px;
+  }
+  .stage-note {
+    margin: 0 0 8px;
+    color: #ffb4b0;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .stage-list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    width: 100%;
+  }
+  .stage-empty {
+    margin: 18px 6px;
+    color: #d9c7a2;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: center;
+    line-height: 1.5;
+  }
+  .stage-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .stage-actions .btn { flex: 1; padding: 8px 6px; }
+  .stage .result-head,
+  .stage .result-list li {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .stage .result-head:not(.result-sum-head),
+  .stage .result-list li:not(.result-sum) {
+    grid-template-columns: 42px minmax(84px, 1.15fr) minmax(0, 0.95fr);
+  }
+  .stage .result-sum-head,
+  .stage .result-list li.result-sum {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1.15fr);
+  }
+  .stage .result-list li span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stage .result-list { margin: 0; gap: 6px; }
+  .stage .result-list li { padding: 7px 8px; }
+  .stage-name {
+    display: block;
+    width: 100%;
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: inherit;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stage-name.is-empty { color: #e7c27a; }
+  .name-input {
+    width: 100%;
+    min-width: 0;
+    background: #1a1612;
+    border: 1px solid rgba(224, 184, 96, .5);
+    border-radius: 8px;
+    padding: 4px 6px;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-align: center;
   }
   .col-head {
     display: flex;
@@ -283,8 +430,9 @@
     padding-bottom: 8px;
     border-bottom: 1px solid rgba(224, 184, 96, .28);
   }
-  .col-head h2 { margin: 0; font-size: 18px; font-weight: 900; color: #f4e2b0; }
-  .col-head span { color: #d9c59a; font-size: 13px; white-space: nowrap; }
+  .col-head h2 { margin: 0; font-family: var(--font-ui); font-size: 18px; font-weight: 600; letter-spacing: 0; color: #f4e2b0; }
+  .col-head span { color: #d9c59a; font-family: var(--font-ui); font-size: 13px; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
+  #leftRemain { font-weight: 600; }
 
   .tier {
     position: relative;
@@ -325,9 +473,9 @@
     gap: 6px;
   }
   .tier-line .won {
-    font-family: "Nanum Myeongjo", "Batang", serif;
+    font-family: var(--font-num);
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
     color: #f8e6b4;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
@@ -335,11 +483,13 @@
   }
   .tier.featured .tier-line .won { font-size: 20px; }
   .tier-line .times {
+    font-family: var(--font-num);
     font-size: 16px;
-    font-weight: 900;
+    font-weight: 600;
+    letter-spacing: 0;
     color: #f3e0b4;
   }
-  .tier-sub { color: #cbb892; font-size: 13px; font-weight: 700; }
+  .tier-sub { color: #cbb892; font-family: var(--font-ui); font-size: 13px; font-weight: 400; letter-spacing: 0; }
   .badge {
     position: static;
     min-width: 2.4em;
@@ -350,8 +500,11 @@
     place-items: center;
     background: #e6c56a;
     color: #2a1c0c;
-    font-weight: 900;
+    font-family: var(--font-ui);
+    font-weight: 600;
     font-size: 14px;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
     border: 2px solid #6a4e16;
     z-index: 5;
   }
@@ -397,7 +550,7 @@
     aspect-ratio: 1.351 / 1;
     overflow: hidden;
     margin: 0 auto;
-    background: #000;
+    background: transparent;
   }
   .opening-video {
     position: absolute;
@@ -406,6 +559,7 @@
     width: 131.6%;
     height: auto;
     transform: translate(-50%, -50%);
+    background: transparent;
     pointer-events: none;
     user-select: none;
   }
@@ -628,9 +782,9 @@
     gap: 12px;
     color: #e6c56a;
     letter-spacing: .28em;
-    font-family: Cinzel, "Times New Roman", serif;
+    font-family: var(--font-display);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
   }
   .eyebrow-row::before, .eyebrow-row::after {
     content: "";
@@ -642,9 +796,9 @@
     width: max-content;
     max-width: 100%;
     margin: 8px auto 6px;
-    font-family: Cinzel, "Times New Roman", serif;
+    font-family: var(--font-display);
     font-size: clamp(26px, 2vw, 40px);
-    font-weight: 900;
+    font-weight: 600;
     line-height: 1.05;
     letter-spacing: .04em;
     color: #f7e7b8;
@@ -654,9 +808,11 @@
     margin: 0 auto;
     max-width: 100%;
     color: #e4d2aa;
+    font-family: var(--font-ui);
     font-size: 16px;
-    font-weight: 700;
-    line-height: 1.45;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.5;
     word-break: keep-all;
   }
 
@@ -692,10 +848,12 @@
     min-height: 1.2em;
     margin-top: 2px;
     text-align: center;
-    font-weight: 900;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    letter-spacing: 0;
     color: #f6e2a8;
     font-size: 14px;
-    line-height: 1.2;
+    line-height: 1.3;
   }
   .chest.is-open .lock {
     opacity: 0;
@@ -704,7 +862,7 @@
   .plate {
     position: absolute;
     z-index: 7;
-    left: 46%;
+    left: 42%;
     bottom: 16%;
     transform: translateX(-50%);
     min-width: 1.7em;
@@ -712,11 +870,12 @@
     padding: 0.01em 0.18em 0.05em;
     border-radius: 2px;
     text-align: center;
-    font-family: Cinzel, "Times New Roman", serif;
-    font-weight: 700;
-    font-size: max(11px, calc(var(--s) * 0.15px));
-    letter-spacing: 0.06em;
+    font-family: var(--font-num);
+    font-weight: 600;
+    font-size: max(12px, calc(var(--s) * 0.175px));
+    letter-spacing: 0;
     line-height: 1.15;
+    font-variant-numeric: tabular-nums;
     color: #f3e2b4;
     background: #1a140e;
     border: 1px solid #a68445;
@@ -771,12 +930,18 @@
     content: "";
     position: absolute;
     left: 50%;
-    top: 46%;
-    width: min(640px, 78vw);
-    height: 108%;
+    top: 44%;
+    width: min(1680px, 150vw);
+    height: 168%;
     transform: translate(-50%, -50%);
-    border-radius: 28px;
-    background: rgba(4, 6, 12, .88);
+    background: radial-gradient(
+      ellipse 48% 46% at 50% 48%,
+      rgba(4, 6, 12, .94) 0%,
+      rgba(4, 6, 12, .9) 38%,
+      rgba(4, 6, 12, .62) 56%,
+      rgba(4, 6, 12, .26) 72%,
+      rgba(4, 6, 12, 0) 88%
+    );
     z-index: -1;
     pointer-events: none;
   }
@@ -842,8 +1007,9 @@
   .reveal-kicker {
     position: relative;
     margin: 0 0 8px;
-    letter-spacing: .22em;
-    font-weight: 800;
+    font-family: var(--font-ui);
+    letter-spacing: 0;
+    font-weight: 500;
     color: #f0d59a;
   }
   .prize {
@@ -869,71 +1035,73 @@
     100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
   }
   .ribbon {
-    display: inline-block;
-    margin-bottom: 4px;
-    padding: 4px 14px;
+    display: block;
+    width: fit-content;
+    margin: 0 auto 14px;
+    padding: 8px 22px;
     border-radius: 999px;
-    background: #c41622;
-    color: white;
-    font-family: "Noto Sans KR", sans-serif;
-    font-weight: 900;
-    letter-spacing: .16em;
-    font-size: 14px;
-    box-shadow: 0 6px 16px rgba(160, 20, 30, .35);
+    background: #f6e4bc;
+    color: #3a2412;
+    font-family: var(--font-ui);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    font-size: 22px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .45);
   }
   .prize.rank-2 { --pop: 1.16; }
-  .prize.rank-2 .ribbon { font-size: 16px; padding: 5px 16px; background: #8a4e28; }
+  .prize.rank-2 .ribbon { font-size: 28px; padding: 10px 26px; }
   .prize.rank-1 { --pop: 1.22; }
-  .prize.rank-1 .ribbon { font-size: 18px; padding: 6px 18px; background: #5d6d82; letter-spacing: .2em; }
+  .prize.rank-1 .ribbon { font-size: 32px; padding: 11px 28px; }
   .prize.rank-0 { --pop: 1.32; }
-  .prize.rank-0 .ribbon {
-    font-size: 22px;
-    padding: 7px 20px;
-    letter-spacing: .22em;
-    background: linear-gradient(180deg, #ff4b4b, #c41622);
-    box-shadow: 0 8px 22px rgba(180, 20, 30, .5);
-  }
+  .prize.rank-0 .ribbon { font-size: 36px; padding: 12px 30px; }
   .prize-amount {
-    font-family: "Noto Sans KR", sans-serif;
-    font-weight: 900;
+    position: relative;
+    display: inline-block;
+    font-family: var(--font-num);
+    font-weight: 800;
     font-size: var(--prize-size, 12cqw);
-    line-height: .92;
-    letter-spacing: -0.045em;
-    color: #ffe7a6;
-    text-shadow:
-      0 2px 0 #fff4cc,
-      0 6px 0 #a97828,
-      0 16px 28px rgba(0,0,0,.8);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #fff6d0;
     font-variant-numeric: tabular-nums;
+  }
+  .prize-halo,
+  .prize-fill {
+    display: block;
     white-space: nowrap;
   }
-  .prize.rank-2 .prize-amount {
+  .prize-halo {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 0;
+    color: #050302;
+    transform: translate(-50%, -50%) scale(1.16);
+    filter: blur(24px);
+    opacity: 1;
+    pointer-events: none;
+  }
+  .prize-fill {
+    position: relative;
+    z-index: 1;
     text-shadow:
+      0 0 3px rgba(0, 0, 0, 1),
+      0 0 14px rgba(0, 0, 0, .95),
+      0 0 28px rgba(0, 0, 0, .88),
+      0 0 48px rgba(0, 0, 0, .72),
       0 2px 0 #fff4cc,
-      0 7px 0 #a97828,
-      0 18px 28px rgba(0,0,0,.82);
+      0 6px 0 #a97828;
   }
-  .prize.rank-1 .prize-amount {
-    text-shadow:
-      0 2px 0 #fff6d4,
-      0 8px 0 #b88830,
-      0 16px 0 #6d4a16,
-      0 22px 32px rgba(0,0,0,.85);
-  }
-  .prize.rank-0 .prize-amount {
-    color: #fff1c2;
-    text-shadow:
-      0 2px 0 #fff8dc,
-      0 6px 0 #e0b04a,
-      0 12px 0 #a97828,
-      0 18px 0 #6a4512,
-      0 26px 36px rgba(0,0,0,.88),
-      0 0 28px rgba(255, 214, 110, .65);
-  }
+  .prize.rank-2 .prize-halo { filter: blur(26px); }
+  .prize.rank-1 .prize-halo { filter: blur(30px); }
+  .prize.rank-0 .prize-halo { filter: blur(36px); }
+  .prize.rank-0 .prize-fill { color: #fff8dc; }
   .prize-man {
     margin-top: 6px;
+    font-family: var(--font-ui);
     font-size: clamp(22px, 3vw, 36px);
-    font-weight: 900;
+    font-weight: 600;
+    letter-spacing: 0;
     color: #fff6d8;
     text-shadow: 0 4px 16px rgba(0,0,0,.7);
   }
@@ -948,13 +1116,17 @@
   .reveal-actions.in { opacity: 1; pointer-events: auto; transition: opacity .3s ease; }
   .reveal-actions { align-items: center; flex-wrap: wrap; justify-content: center; }
   .reveal-actions .btn { min-width: 148px; padding: 12px 18px; font-size: 16px; }
+  #reclose { font-weight: 500; }
+  #revealOk { font-weight: 600; }
   .winner-name {
     width: 168px;
     background: #1a1612;
     border: 1px solid rgba(224, 184, 96, .5);
     border-radius: 999px;
     padding: 10px 14px;
-    font-weight: 800;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: 0;
     text-align: center;
   }
   #resultsBtn { margin-top: 12px; }
@@ -967,12 +1139,14 @@
   .result-sum-head, .result-list li.result-sum {
     grid-template-columns: minmax(0, 1.3fr) 72px minmax(0, 1fr);
   }
-  .result-sum span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .result-sum span:last-child { text-align: right; font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; }
   .result-head {
     margin-bottom: 8px;
     color: #cbb892;
+    font-family: var(--font-ui);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 500;
+    letter-spacing: 0;
   }
   .result-list {
     list-style: none;
@@ -987,15 +1161,29 @@
     border-radius: 12px;
     background: rgba(255, 255, 255, .04);
     border: 1px solid rgba(224, 184, 96, .28);
-    font-weight: 800;
+    font-family: var(--font-ui);
+    font-weight: 500;
+    letter-spacing: 0;
   }
-  .result-empty { margin: 0 0 16px; color: #d9c7a2; }
+  .result-list li:not(.result-sum) > span:nth-child(1),
+  .result-list li:not(.result-sum) > span:nth-child(2),
+  .result-list li.result-sum > span:nth-child(2),
+  .result-list li.result-sum > span:last-child {
+    font-family: var(--font-num);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+  .result-list li:not(.result-sum) > span:nth-child(1) { font-weight: 500; }
+  .result-empty { margin: 0 0 16px; color: #d9c7a2; font-family: var(--font-ui); font-weight: 400; letter-spacing: 0; }
   #yesno { z-index: 130; }
   .yesno-panel { width: min(420px, 100%); }
   .yesno-text {
     margin: 8px 0 22px;
+    font-family: var(--font-ui);
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 500;
+    letter-spacing: 0;
     text-align: center;
     line-height: 1.45;
   }
@@ -1020,7 +1208,7 @@
     padding: 22px 22px 18px;
     box-shadow: 0 24px 80px rgba(0,0,0,.55);
   }
-  .modal-panel h2 { margin: 0 0 16px; font-size: 26px; }
+  .modal-panel h2 { margin: 0 0 16px; font-family: var(--font-ui); font-size: 26px; font-weight: 700; letter-spacing: 0; }
   .tier-labels, .tier-row {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(72px, .7fr) 92px 72px;
@@ -1030,8 +1218,10 @@
   .tier-labels {
     margin-bottom: 6px;
     color: #cbb892;
+    font-family: var(--font-ui);
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 500;
+    letter-spacing: 0;
   }
   .tier-row { margin-bottom: 8px; }
   .tier-row input {
@@ -1040,21 +1230,27 @@
     border: 1px solid rgba(224, 184, 96, .35);
     border-radius: 10px;
     padding: 9px 10px;
+    font-family: var(--font-num);
+    font-weight: 500;
+    letter-spacing: 0;
     font-variant-numeric: tabular-nums;
   }
-  .man-preview { color: #f0d78c; font-weight: 800; font-size: 14px; text-align: right; }
+  .man-preview { color: #f0d78c; font-family: var(--font-ui); font-weight: 600; font-size: 14px; letter-spacing: 0; text-align: right; }
   .summary {
     margin: 14px 0 8px;
     padding: 12px 14px;
     border-radius: 12px;
     background: rgba(240, 200, 100, .08);
     border: 1px solid rgba(224, 184, 96, .28);
+    font-family: var(--font-ui);
     font-size: 18px;
-    font-weight: 800;
+    font-weight: 600;
+    letter-spacing: 0;
     color: #ffe7b0;
   }
-  .summary.bad { font-size: 14px; font-weight: 500; color: #d9c7a2; }
-  .settings-error { min-height: 1.3em; margin: 0 0 10px; color: #ff9d96; font-weight: 700; font-size: 14px; }
+  .summary b { font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .summary.bad { font-size: 14px; font-weight: 400; color: #d9c7a2; }
+  .settings-error { min-height: 1.3em; margin: 0 0 10px; color: #ff9d96; font-family: var(--font-ui); font-weight: 400; font-size: 14px; letter-spacing: 0; }
   .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   .settings-actions.results-actions { justify-content: space-between; }
 
@@ -1085,12 +1281,19 @@
   html.desktop-frame #frame * { touch-action: none; }
   html.desktop-frame #frame input { touch-action: auto; }
 
+  @container (max-width: 1560px) {
+    .plaque { padding-left: 22px; padding-right: 22px; }
+    .plaque-kicker { font-size: 20px; letter-spacing: .1em; }
+    .plaque-label::before, .plaque-label::after { width: 48px; flex-basis: 48px; }
+  }
   @media (max-width: 1100px) {
-    header { display: flex; flex-direction: column; align-items: center; }
-    .brand { width: min(190px, 100%); }
-    .brand img { max-height: 64px; }
-    .header-actions { justify-content: center; max-width: none; }
-    main { grid-template-columns: minmax(140px, 190px) minmax(210px, 240px) minmax(0, 1fr); }
+    .main-side { grid-template-columns: minmax(0, 190px) minmax(0, 1fr); }
+    #app { grid-template-columns: minmax(300px, 1fr) minmax(0, 680px) minmax(300px, 1fr); }
+    .plaque-brand { gap: 8px; }
+    .plaque-brand .logo-metis { max-height: 48px; }
+    .plaque-brand .logo-card { max-height: 44px; }
+    .plaque-kicker { font-size: 16px; letter-spacing: .1em; }
+    .plaque-label::before, .plaque-label::after { width: 64px; flex-basis: 64px; }
     .stage h1 { font-size: 24px; letter-spacing: .02em; }
     .stage-copy { font-size: 14px; }
   }
@@ -1116,14 +1319,16 @@
 </div>
 <div id="app" hidden>
   <header>
-    <div class="brand">
-      <img src="image/logo.png" alt="METIS">
-    </div>
+    <div></div>
     <div class="plaque">
       <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
-      <div class="plaque-label">총상금</div>
-      <div id="totalValue" class="plaque-amount">₩0</div>
-      <div id="totalMeta" class="plaque-meta"></div>
+      <div class="plaque-kicker">METIS MYSTERY BOUNTY</div>
+      <div class="plaque-label">TOTAL PRIZE</div>
+      <div class="plaque-brand">
+        <img class="logo-metis" src="image/logo.png" alt="METIS">
+        <div id="totalValue" class="plaque-amount">₩0</div>
+        <img class="logo-card" src="image/logo2.png" alt="FOURCARD">
+      </div>
     </div>
     <div class="header-actions">
       <button type="button" class="btn ghost" id="fsBtn">전체화면</button>
@@ -1141,6 +1346,7 @@
   </header>
 
   <main>
+    <div class="main-side">
     <section class="panel inventory" aria-label="남은 상금">
       <div class="col-head">
         <h2>남은 상금</h2>
@@ -1149,14 +1355,15 @@
       <div id="tierList"></div>
     </section>
 
-    <section class="stage" aria-label="미스터리 바운티">
-      <div class="medallion">
-        <div class="hero-wrap" id="heroWrap"></div>
-        <h1>METIS<br>MYSTERY<br>BOUNTY</h1>
-        <p class="stage-copy" id="stageCopy">오른쪽 상자를 눌러 상금을 여세요</p>
-        <button type="button" class="btn ghost" id="resultsBtn">결과 확인</button>
+    <section class="stage" aria-label="결과">
+      <p id="stageNote" class="stage-note" hidden></p>
+      <div id="stageList" class="stage-list"></div>
+      <div class="stage-actions">
+        <button type="button" class="btn ghost" id="stageSumBtn">누적 확인</button>
+        <button type="button" class="btn gold" id="stageEditBtn">수정</button>
       </div>
     </section>
+    </div>
 
     <section class="panel board" aria-label="미스터리 상자">
       <div class="col-head">
@@ -1251,13 +1458,10 @@ let applyingCloud = false;
 let gameRef = null;
 
 const totalEl = document.getElementById("totalValue");
-const totalMeta = document.getElementById("totalMeta");
 const tierList = document.getElementById("tierList");
 const boardGrid = document.getElementById("boardGrid");
 const leftRemain = document.getElementById("leftRemain");
 const rightRemain = document.getElementById("rightRemain");
-const stageCopy = document.getElementById("stageCopy");
-const heroWrap = document.getElementById("heroWrap");
 const undoBtn = document.getElementById("undoBtn");
 const resetBtn = document.getElementById("resetBtn");
 const volBtn = document.getElementById("volBtn");
@@ -1599,16 +1803,12 @@ function chestMarkup(size, className, plate) {
 function openingMarkup() {
   return `
     <div class="opening-stage">
-      <video class="opening-video" src="image/chest_04_opening.mp4" muted playsinline preload="auto" disablepictureinpicture></video>
+      <video class="opening-video" src="image/chest_04_opening_2.webm" muted playsinline preload="auto" disablepictureinpicture></video>
     </div>`;
 }
 
 function renderPlaque() {
-  const remain = remainingTotal();
-  const start = startingTotal();
-  const left = state.boxes.length - openedCount();
-  totalEl.textContent = formatWon(start);
-  totalMeta.innerHTML = `<span>남은 총상금 ${formatWon(remain)}</span><span class="meta-div">/</span><span>남은 상자 ${left}개</span>`;
+  totalEl.textContent = formatWon(startingTotal());
 }
 
 function renderInventory(highlight) {
@@ -1650,11 +1850,114 @@ function renderBoard() {
   }).join("");
 }
 
+let stageView = "list";
+let stageEditing = false;
+
+function setStageNote(text) {
+  const note = document.getElementById("stageNote");
+  if (!note) return;
+  note.hidden = !text;
+  note.textContent = text || "";
+}
+
 function renderStage() {
-  const left = state.boxes.length - openedCount();
-  const done = left === 0;
-  heroWrap.innerHTML = chestMarkup(96, done ? "is-open settled" : "");
-  stageCopy.textContent = done ? "모든 상자를 열었습니다" : "오른쪽 상자를 눌러 상금을 여세요";
+  const list = document.getElementById("stageList");
+  const sumBtn = document.getElementById("stageSumBtn");
+  const editBtn = document.getElementById("stageEditBtn");
+  if (!list) return;
+  const rows = openedRows();
+  const width = String(state.boxes.length).length;
+  const drafts = new Map();
+  if (stageEditing) {
+    list.querySelectorAll(".name-input").forEach((input) => {
+      drafts.set(Number(input.dataset.index), input.value);
+    });
+  }
+  if (stageView === "sum") {
+    if (sumBtn) sumBtn.textContent = "결과 목록";
+    if (editBtn) editBtn.textContent = "수정";
+    const totals = new Map();
+    rows.forEach((i) => {
+      const box = state.boxes[i];
+      const name = (box.name || "").trim();
+      if (!name) return;
+      const prev = totals.get(name) || { amount: 0, count: 0 };
+      prev.amount += box.amount;
+      prev.count += 1;
+      totals.set(name, prev);
+    });
+    const summed = [...totals.entries()].sort((a, b) => b[1].amount - a[1].amount || a[0].localeCompare(b[0], "ko"));
+    list.innerHTML = summed.length
+      ? `<div class="result-head result-sum-head"><span>이름</span><span>횟수</span><span>누적 상금</span></div>
+        <ol class="result-list">${summed.map(([name, info]) =>
+          `<li class="result-sum"><span>${escapeHtml(name)}</span><span>${info.count}회</span><span>${formatWon(info.amount)}</span></li>`
+        ).join("")}</ol>`
+      : `<p class="stage-empty">이름이 입력된 결과가 없습니다.</p>`;
+    return;
+  }
+  if (sumBtn) sumBtn.textContent = "누적 확인";
+  if (editBtn) {
+    editBtn.textContent = stageEditing ? "저장" : "수정";
+    editBtn.disabled = rows.length === 0;
+  }
+  if (!rows.length) {
+    list.innerHTML = `<p class="stage-empty">오른쪽 상자를 누르면<br>여기 결과가 쌓입니다.</p>`;
+    return;
+  }
+  list.innerHTML = `
+    <div class="result-head"><span>상자</span><span>상금</span><span>이름</span></div>
+    <ol class="result-list">${rows.map((i) => {
+      const box = state.boxes[i];
+      const draft = drafts.has(i) ? drafts.get(i) : (box.name || "");
+      const nameCell = stageEditing
+        ? `<input class="name-input" data-index="${i}" maxlength="20" placeholder="이름" value="${escapeHtml(draft)}" aria-label="${pad(i + 1, width)}번 이름">`
+        : `<button type="button" class="stage-name${box.name ? "" : " is-empty"}" data-edit="${i}">${box.name ? escapeHtml(box.name) : "—"}</button>`;
+      return `<li><span>${pad(i + 1, width)}</span><span>${formatWon(box.amount)}</span><span>${nameCell}</span></li>`;
+    }).join("")}</ol>`;
+}
+
+function saveStageNames() {
+  const list = document.getElementById("stageList");
+  if (!list) return;
+  list.querySelectorAll(".name-input").forEach((input) => {
+    const index = Number(input.dataset.index);
+    if (state.boxes[index]) state.boxes[index].name = input.value.trim().slice(0, 20);
+  });
+  stageEditing = false;
+  save();
+  renderStage();
+}
+
+function toggleStageSum() {
+  if (stageEditing) saveStageNames();
+  stageView = stageView === "sum" ? "list" : "sum";
+  renderStage();
+}
+
+function beginStageEdit(focusIndex) {
+  stageView = "list";
+  stageEditing = true;
+  renderStage();
+  const selector = focusIndex == null
+    ? "#stageList .name-input"
+    : '#stageList .name-input[data-index="' + focusIndex + '"]';
+  const input = document.querySelector(selector);
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function toggleStageEdit() {
+  if (stageView === "sum") {
+    beginStageEdit();
+    return;
+  }
+  if (stageEditing) {
+    saveStageNames();
+    return;
+  }
+  beginStageEdit();
 }
 
 function renderUndo() {
@@ -2272,6 +2575,41 @@ const fx = {
   ctx: null,
   particles: [],
   raf: 0,
+  coinImage() {
+    if (this._coinImage) return this._coinImage;
+    const s = 72;
+    const canvas = document.createElement("canvas");
+    canvas.width = s;
+    canvas.height = s;
+    const g = canvas.getContext("2d");
+    const cx = s / 2;
+    const cy = s / 2;
+    const r = s * 0.44;
+    g.beginPath();
+    g.ellipse(cx, cy + r * 0.1, r, r * 0.94, 0, 0, Math.PI * 2);
+    g.fillStyle = "#6a4210";
+    g.fill();
+    const face = g.createRadialGradient(cx - r * 0.34, cy - r * 0.38, r * 0.06, cx, cy + r * 0.04, r);
+    face.addColorStop(0, "#fff4c8");
+    face.addColorStop(0.34, "#f0c14b");
+    face.addColorStop(0.7, "#d1972a");
+    face.addColorStop(1, "#9a6414");
+    g.beginPath();
+    g.ellipse(cx, cy, r * 0.9, r * 0.84, 0, 0, Math.PI * 2);
+    g.fillStyle = face;
+    g.fill();
+    g.beginPath();
+    g.ellipse(cx, cy, r * 0.64, r * 0.58, 0, 0, Math.PI * 2);
+    g.lineWidth = 2;
+    g.strokeStyle = "rgba(110, 68, 14, 0.4)";
+    g.stroke();
+    g.beginPath();
+    g.ellipse(cx - r * 0.24, cy - r * 0.3, r * 0.2, r * 0.1, -0.6, 0, Math.PI * 2);
+    g.fillStyle = "rgba(255, 248, 226, 0.5)";
+    g.fill();
+    this._coinImage = canvas;
+    return canvas;
+  },
   init() {
     this.ctx = this.canvas.getContext("2d");
     this.resize();
@@ -2306,7 +2644,7 @@ const fx = {
         vy: Math.sin(angle) * speed,
         g: 0.028 + Math.random() * 0.02,
         life: 1,
-        decay: (0.0042 + Math.random() * 0.0045) / (0.72 + power * 0.35),
+        decay: (0.0023 + Math.random() * 0.0024) / (0.72 + power * 0.35),
         size: (1.7 + Math.random() * 2.3) * (0.82 + power * 0.55),
         color: colors[i % colors.length],
         kind: "spark",
@@ -2322,7 +2660,7 @@ const fx = {
         vy: Math.sin(angle) * speed,
         g: 0.012,
         life: 1,
-        decay: 0.018,
+        decay: 0.009,
         size: 2.2 * (0.85 + power * 0.4),
         color: "#fff4c8",
         kind: "streak",
@@ -2332,12 +2670,9 @@ const fx = {
     this.kick();
   },
   treasure(x, y, power) {
-    const golds = ["#fff6d0", "#f0c14b", "#e2b340", "#fff1b0"];
-    const silvers = ["#f4f8ff", "#d5dee8", "#c5d0dc", "#ffffff"];
-    const gems = ["#ff5a7a", "#3ee6a8", "#67d4ff", "#f2fbff", "#d7a4ff", "#ffe56a"];
-    const coins = Math.round(70 + power * 70);
+    const golds = ["#f8e7a8", "#e2b340", "#c9962e", "#f0c14b"];
+    const coins = Math.round(92 + power * 90);
     for (let i = 0; i < coins; i++) {
-      const silver = i % 4 === 0;
       const burst = Math.random() < 0.7;
       this.particles.push({
         x: x + (Math.random() - 0.5) * 36,
@@ -2347,32 +2682,13 @@ const fx = {
         g: 0.2 + Math.random() * 0.08,
         life: 1,
         decay: 0.0022 + Math.random() * 0.0016,
-        size: (silver ? 9 : 11) + Math.random() * 12,
+        size: 10 + Math.random() * 12,
         rot: Math.random() * Math.PI,
         vr: (Math.random() - 0.5) * 0.4,
-        kind: silver ? "silver" : "coin",
-        color: (silver ? silvers : golds)[i % 4],
+        kind: "coin",
+        color: golds[i % golds.length],
         floor: y + 6 + Math.random() * 78,
         delay: Math.floor(Math.random() * 16),
-      });
-    }
-    const gemCount = Math.round(22 + power * 24);
-    for (let i = 0; i < gemCount; i++) {
-      this.particles.push({
-        x: x + (Math.random() - 0.5) * 20,
-        y,
-        vx: (Math.random() - 0.5) * (8 + power * 5),
-        vy: -(1.4 + Math.random() * 8),
-        g: 0.16 + Math.random() * 0.06,
-        life: 1,
-        decay: 0.0026 + Math.random() * 0.0018,
-        size: 7 + Math.random() * 9,
-        rot: Math.random() * Math.PI,
-        vr: (Math.random() - 0.5) * 0.28,
-        kind: "gem",
-        color: gems[i % gems.length],
-        floor: y + 10 + Math.random() * 70,
-        delay: Math.floor(Math.random() * 18),
       });
     }
     const bars = 8 + Math.round(power * 8);
@@ -2388,7 +2704,7 @@ const fx = {
         rot: Math.random() * 0.6,
         vr: (Math.random() - 0.5) * 0.12,
         kind: "bar",
-        color: i % 4 === 0 ? "#d9e2ee" : "#f0c14b",
+        color: golds[i % golds.length],
         floor: y + 18 + Math.random() * 60,
         delay: Math.floor(Math.random() * 12),
       });
@@ -2451,19 +2767,13 @@ const fx = {
       if (p.delay > 0) return;
       ctx.globalAlpha = Math.max(p.life, 0);
       if (p.kind === "coin" || p.kind === "silver") {
+        const sprite = this.coinImage();
+        const squash = Math.max(0.2, Math.abs(Math.cos(p.rot || 0)));
+        const d = p.size * 2.2;
         ctx.save();
         ctx.translate(p.x, p.y);
-        ctx.scale(Math.max(0.22, Math.abs(Math.cos(p.rot || 0))), 1);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size, p.size * 0.92, 0, 0, Math.PI * 2);
-        ctx.fillStyle = p.kind === "silver" ? (p.color || "#e4ebf3") : (p.color || "#f0c14b");
-        ctx.fill();
-        ctx.lineWidth = 1.6;
-        ctx.strokeStyle = p.kind === "silver" ? "#7d8b9c" : "#7a5614";
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(0, 0, p.size * 0.55, p.size * 0.48, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.scale(squash, 1);
+        ctx.drawImage(sprite, -d / 2, -d / 2, d, d);
         ctx.restore();
       } else if (p.kind === "gem") {
         ctx.save();
@@ -2549,6 +2859,7 @@ function confirmReveal(index) {
   if (state.boxes[index]) state.boxes[index].name = name;
   save();
   closeReveal();
+  render();
 }
 
 let resultsView = "list";
@@ -2632,7 +2943,7 @@ function showReveal(index) {
         ${reduceMotion ? `<div class="opening-still">${chestMarkup(280, "is-open settled")}</div>` : openingMarkup()}
         <div class="prize ${rankClass}" style="${prizeStyle}">
           ${ribbon}
-          <div class="prize-amount">${formatWon(box.amount)}</div>
+          <div class="prize-amount"><span class="prize-halo">${formatWon(box.amount)}</span><span class="prize-fill">${formatWon(box.amount)}</span></div>
         </div>
       </div>
       <div class="reveal-actions">
@@ -2739,10 +3050,11 @@ function showReveal(index) {
       stage.style.transform = "";
       stage.classList.add("pop");
     }
+    if (video) video.playbackRate = 2.25;
     burstAt(stage);
   }, popAt);
   later(() => audio.playPour(power), popAt + 620);
-  later(showPrize, 3300);
+  later(showPrize, 2900);
   if (multi && rank <= 2) {
     later(() => {
       const burst = rank === 0 ? 2.2 : rank === 1 ? 1.55 : 1.05;
@@ -2773,6 +3085,17 @@ function showReveal(index) {
       later(() => document.body.classList.remove("shake"), 680);
     }, 4380);
   }
+  [4800, 5900, 7000].forEach((when, wave) => {
+    later(() => {
+      const burstView = stageSize();
+      const scale = (0.62 + Math.min(power, 1.8) * 0.28) * (1 - wave * 0.14);
+      const spots = wave === 1
+        ? [[0.22, 0.18], [0.78, 0.16], [0.5, 0.12], [0.36, 0.34]]
+        : [[0.14, 0.2], [0.86, 0.18], [0.4, 0.1], [0.62, 0.14], [0.5, 0.3]];
+      spots.forEach(([x, y]) => fx.explode(burstView.w * x, burstView.h * y, scale));
+      audio.playSpark(0.55 + Math.min(power, 1.6) * 0.2);
+    }, when);
+  });
   later(showActions, 4700);
 }
 
@@ -2780,15 +3103,16 @@ function openBox(index) {
   if (revealOpen || settings.hidden === false || results.hidden === false) return;
   const problem = verifyState(state);
   if (problem) {
-    stageCopy.textContent = problem + " 상금 설정에서 다시 시작해 주세요.";
+    setStageNote(problem + " 상금 설정에서 다시 시작해 주세요.");
     return;
   }
   const box = state.boxes[index];
   if (!box || box.opened) return;
   if (!Number.isInteger(box.amount) || !state.tiers.some((tier) => tier.amount === box.amount)) {
-    stageCopy.textContent = "이 상자 금액을 확인할 수 없어 열지 않았습니다.";
+    setStageNote("이 상자 금액을 확인할 수 없어 열지 않았습니다.");
     return;
   }
+  setStageNote("");
   audio.ensure();
   revealOpen = true;
   box.opened = true;
@@ -2999,9 +3323,20 @@ function bind() {
   document.getElementById("yesnoNo").addEventListener("click", () => finishYesNo(false));
   undoBtn.addEventListener("click", undoLast);
   resetBtn.addEventListener("click", resetGame);
-  document.getElementById("resultsBtn").addEventListener("click", openResults);
   document.getElementById("closeResults").addEventListener("click", closeResults);
   document.getElementById("cumulativeBtn").addEventListener("click", toggleCumulative);
+  document.getElementById("stageSumBtn").addEventListener("click", toggleStageSum);
+  document.getElementById("stageEditBtn").addEventListener("click", toggleStageEdit);
+  document.getElementById("stageList").addEventListener("click", (event) => {
+    const nameButton = event.target.closest("[data-edit]");
+    if (!nameButton || stageEditing) return;
+    beginStageEdit(Number(nameButton.dataset.edit));
+  });
+  document.getElementById("stageList").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !event.target.classList.contains("name-input")) return;
+    event.preventDefault();
+    saveStageNames();
+  });
   let frameViewport = { w: window.innerWidth, h: window.innerHeight };
   window.addEventListener("resize", () => {
     const w = window.innerWidth;
@@ -3063,7 +3398,6 @@ function init() {
   save();
   audio.setVolume(audio.volume);
   fx.init();
-  heroWrap.innerHTML = chestMarkup(96, "");
   bind();
   render();
   startCloud();
