@@ -81,12 +81,29 @@
     align-items: start;
     gap: 12px;
   }
+  .brand {
+    justify-self: start;
+    align-self: center;
+    display: flex;
+    justify-content: center;
+    width: min(230px, 100%);
+    min-width: 0;
+    padding-top: 2px;
+  }
+  .brand img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-height: 78px;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
   .header-actions {
     justify-self: end;
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    flex-wrap: wrap;
     gap: 8px;
     max-width: none;
     padding-top: 6px;
@@ -308,10 +325,13 @@
     gap: 6px;
   }
   .tier-line .won {
+    font-family: "Nanum Myeongjo", "Batang", serif;
     font-size: 18px;
-    font-weight: 900;
+    font-weight: 800;
     color: #f8e6b4;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
   }
   .tier.featured .tier-line .won { font-size: 20px; }
   .tier-line .times {
@@ -359,9 +379,21 @@
   .chest-img.open { display: none; width: 198%; bottom: -18.3%; }
   .chest.is-open .chest-img.closed { display: none; }
   .chest.is-open .chest-img.open { display: block; }
+  .opening-wrap {
+    position: relative;
+    width: min(820px, 92%, 78vh);
+    margin: 0 auto;
+    container-type: inline-size;
+  }
+  .opening-wrap.is-still { width: min(460px, 92%); }
+  .opening-still {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0 4px;
+  }
   .opening-stage {
     position: relative;
-    width: min(820px, 90vw, 78vh);
+    width: 100%;
     aspect-ratio: 1.351 / 1;
     overflow: hidden;
     margin: 0 auto;
@@ -761,6 +793,17 @@
     opacity: 0;
     pointer-events: none;
   }
+  .reveal-card.rank-2 .shock { width: 120px; height: 120px; border-width: 4px; }
+  .reveal-card.rank-1 .shock { width: 150px; height: 150px; border-width: 5px; }
+  .reveal-card.rank-0 .shock { width: 190px; height: 190px; border-width: 6px; }
+  .reveal-card.rank-0 .shock::after,
+  .reveal-card.rank-1 .shock::after {
+    content: "";
+    position: absolute;
+    inset: -22px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 236, 180, .7);
+  }
   .shock.on { animation: shock 1.15s ease-out forwards; }
   @keyframes shock {
     0% { opacity: .95; transform: translate(-50%, -50%) scale(.25); }
@@ -783,6 +826,18 @@
     pointer-events: none;
   }
   .rays.on { opacity: 1; transition: opacity .35s ease; }
+  .reveal-card.rank-2 .rays { width: min(96vw, 980px); opacity: 0; }
+  .reveal-card.rank-2 .rays.on { opacity: .9; }
+  .reveal-card.rank-1 .rays { width: min(100vw, 1080px); opacity: 0; }
+  .reveal-card.rank-1 .rays.on { opacity: 1; }
+  .reveal-card.rank-0 .rays {
+    width: min(108vw, 1240px);
+    opacity: 0;
+    background: repeating-conic-gradient(from 0deg,
+      rgba(255, 220, 140, 0) 0deg 8deg,
+      rgba(255, 220, 130, .72) 8deg 13deg);
+  }
+  .reveal-card.rank-0 .rays.on { opacity: 1; }
   @keyframes spin { to { transform: translate(-50%, -50%) rotate(1turn); } }
   .reveal-kicker {
     position: relative;
@@ -792,50 +847,88 @@
     color: #f0d59a;
   }
   .prize {
-    position: relative;
-    z-index: 1;
-    opacity: 0;
-    transform: scale(.35);
-    margin-top: 8px;
-    padding: 6px 18px 2px;
-  }
-  .prize::before {
-    content: "";
+    --pop: 1.1;
     position: absolute;
-    inset: -20px -70px;
-    background: rgba(3, 5, 12, .82);
-    border-radius: 18px;
-    z-index: -1;
+    left: 50%;
+    top: 48%;
+    z-index: 6;
+    width: max-content;
+    max-width: 140%;
+    margin: 0;
+    padding: 8px 10px 4px;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.18);
+    pointer-events: none;
   }
-  .prize.in { animation: slam .55s cubic-bezier(.12, .85, .2, 1) forwards; }
-  @keyframes slam {
-    0% { opacity: 0; transform: scale(.3); filter: blur(8px); }
-    62% { opacity: 1; transform: scale(1.08); filter: blur(0); }
-    100% { opacity: 1; transform: scale(1); filter: blur(0); }
+  .prize.in { animation: prize-pop .62s cubic-bezier(.14, .9, .2, 1.35) forwards; }
+  @keyframes prize-pop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.12); filter: blur(10px); }
+    46% { opacity: 1; transform: translate(-50%, -50%) scale(var(--pop)); filter: blur(0); }
+    70% { transform: translate(-50%, -50%) scale(.95); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); }
   }
   .ribbon {
     display: inline-block;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     padding: 4px 14px;
     border-radius: 999px;
     background: #c41622;
     color: white;
+    font-family: "Noto Sans KR", sans-serif;
     font-weight: 900;
     letter-spacing: .16em;
     font-size: 14px;
     box-shadow: 0 6px 16px rgba(160, 20, 30, .35);
   }
+  .prize.rank-2 { --pop: 1.16; }
+  .prize.rank-2 .ribbon { font-size: 16px; padding: 5px 16px; background: #8a4e28; }
+  .prize.rank-1 { --pop: 1.22; }
+  .prize.rank-1 .ribbon { font-size: 18px; padding: 6px 18px; background: #5d6d82; letter-spacing: .2em; }
+  .prize.rank-0 { --pop: 1.32; }
+  .prize.rank-0 .ribbon {
+    font-size: 22px;
+    padding: 7px 20px;
+    letter-spacing: .22em;
+    background: linear-gradient(180deg, #ff4b4b, #c41622);
+    box-shadow: 0 8px 22px rgba(180, 20, 30, .5);
+  }
   .prize-amount {
+    font-family: "Noto Sans KR", sans-serif;
     font-weight: 900;
-    font-size: clamp(46px, 8vw, 112px);
-    line-height: 1;
-    letter-spacing: -0.04em;
+    font-size: var(--prize-size, 12cqw);
+    line-height: .92;
+    letter-spacing: -0.045em;
     color: #ffe7a6;
     text-shadow:
       0 2px 0 #fff4cc,
       0 6px 0 #a97828,
       0 16px 28px rgba(0,0,0,.8);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .prize.rank-2 .prize-amount {
+    text-shadow:
+      0 2px 0 #fff4cc,
+      0 7px 0 #a97828,
+      0 18px 28px rgba(0,0,0,.82);
+  }
+  .prize.rank-1 .prize-amount {
+    text-shadow:
+      0 2px 0 #fff6d4,
+      0 8px 0 #b88830,
+      0 16px 0 #6d4a16,
+      0 22px 32px rgba(0,0,0,.85);
+  }
+  .prize.rank-0 .prize-amount {
+    color: #fff1c2;
+    text-shadow:
+      0 2px 0 #fff8dc,
+      0 6px 0 #e0b04a,
+      0 12px 0 #a97828,
+      0 18px 0 #6a4512,
+      0 26px 36px rgba(0,0,0,.88),
+      0 0 28px rgba(255, 214, 110, .65);
   }
   .prize-man {
     margin-top: 6px;
@@ -871,6 +964,10 @@
     gap: 8px;
     align-items: center;
   }
+  .result-sum-head, .result-list li.result-sum {
+    grid-template-columns: minmax(0, 1.3fr) 72px minmax(0, 1fr);
+  }
+  .result-sum span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .result-head {
     margin-bottom: 8px;
     color: #cbb892;
@@ -959,6 +1056,7 @@
   .summary.bad { font-size: 14px; font-weight: 500; color: #d9c7a2; }
   .settings-error { min-height: 1.3em; margin: 0 0 10px; color: #ff9d96; font-weight: 700; font-size: 14px; }
   .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+  .settings-actions.results-actions { justify-content: space-between; }
 
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { background: #8a6a2e; border-radius: 99px; }
@@ -989,6 +1087,8 @@
 
   @media (max-width: 1100px) {
     header { display: flex; flex-direction: column; align-items: center; }
+    .brand { width: min(190px, 100%); }
+    .brand img { max-height: 64px; }
     .header-actions { justify-content: center; max-width: none; }
     main { grid-template-columns: minmax(140px, 190px) minmax(210px, 240px) minmax(0, 1fr); }
     .stage h1 { font-size: 24px; letter-spacing: .02em; }
@@ -1016,10 +1116,11 @@
 </div>
 <div id="app" hidden>
   <header>
-    <div></div>
+    <div class="brand">
+      <img src="image/logo.png" alt="METIS">
+    </div>
     <div class="plaque">
       <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
-      <div class="plaque-kicker">MYSTERY BOUNTY</div>
       <div class="plaque-label">총상금</div>
       <div id="totalValue" class="plaque-amount">₩0</div>
       <div id="totalMeta" class="plaque-meta"></div>
@@ -1051,7 +1152,7 @@
     <section class="stage" aria-label="미스터리 바운티">
       <div class="medallion">
         <div class="hero-wrap" id="heroWrap"></div>
-        <h1>MYSTERY<br>BOUNTY</h1>
+        <h1>METIS<br>MYSTERY<br>BOUNTY</h1>
         <p class="stage-copy" id="stageCopy">오른쪽 상자를 눌러 상금을 여세요</p>
         <button type="button" class="btn ghost" id="resultsBtn">결과 확인</button>
       </div>
@@ -1094,7 +1195,8 @@
   <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
     <h2 id="resultsTitle">결과 확인</h2>
     <div id="resultsBody"></div>
-    <div class="settings-actions">
+    <div class="settings-actions results-actions">
+      <button type="button" class="btn gold" id="cumulativeBtn">누적 확인</button>
       <button type="button" class="btn ghost" id="closeResults">닫기</button>
     </div>
   </div>
@@ -1466,10 +1568,18 @@ function prizeRank(amount) {
 
 function prizePower(amount) {
   const rank = prizeRank(amount);
-  if (rank === 0) return 1.75;
-  if (rank === 1) return 1.2;
-  if (rank === 2) return 0.82;
-  return 0.42;
+  if (state.tiers.length <= 1) return 0.7;
+  if (rank === 0) return 2.45;
+  if (rank === 1) return 1.72;
+  if (rank === 2) return 1.18;
+  return 0.48;
+}
+
+function prizeCoverSize(amount, rank) {
+  const label = formatWon(amount);
+  const cover = rank === 0 ? 0.96 : rank === 1 ? 0.84 : rank === 2 ? 0.72 : 0.6;
+  const cqw = (cover / (Math.max(label.length, 1) * 0.56)) * 100;
+  return Math.max(9, Math.min(cqw, 26)).toFixed(2) + "cqw";
 }
 
 function chestPxForCount() {
@@ -1516,7 +1626,7 @@ function renderInventory(highlight) {
           ${chestMarkup(size, "")}
         </div>
         <div class="tier-line">
-          <span class="won">${moneyLabel(tier.amount)}</span>
+          <span class="won">${Math.round(tier.amount).toLocaleString("ko-KR")}</span>
           <span class="times">X</span>
           <span class="badge">${leftCount}개</span>
         </div>
@@ -2441,10 +2551,41 @@ function confirmReveal(index) {
   closeReveal();
 }
 
-function openResults() {
-  if (revealOpen || settings.hidden === false) return;
+let resultsView = "list";
+
+function openedRows() {
+  return (state.opens || []).filter((i) => state.boxes[i] && state.boxes[i].opened);
+}
+
+function renderResults() {
+  const title = document.getElementById("resultsTitle");
+  const toggle = document.getElementById("cumulativeBtn");
+  const rows = openedRows();
+  if (resultsView === "sum") {
+    title.textContent = "누적 상금";
+    if (toggle) toggle.textContent = "결과 목록";
+    const totals = new Map();
+    rows.forEach((i) => {
+      const box = state.boxes[i];
+      const name = (box.name || "").trim();
+      if (!name) return;
+      const prev = totals.get(name) || { amount: 0, count: 0 };
+      prev.amount += box.amount;
+      prev.count += 1;
+      totals.set(name, prev);
+    });
+    const list = [...totals.entries()].sort((a, b) => b[1].amount - a[1].amount || a[0].localeCompare(b[0], "ko"));
+    resultsBody.innerHTML = list.length
+      ? `<div class="result-head result-sum-head"><span>이름</span><span>횟수</span><span>누적 상금</span></div>
+        <ol class="result-list">${list.map(([name, info]) =>
+          `<li class="result-sum"><span>${escapeHtml(name)}</span><span>${info.count}회</span><span>${formatWon(info.amount)}</span></li>`
+        ).join("")}</ol>`
+      : `<p class="result-empty">이름이 입력된 결과가 없습니다.</p>`;
+    return;
+  }
+  title.textContent = "결과 확인";
+  if (toggle) toggle.textContent = "누적 확인";
   const width = String(state.boxes.length).length;
-  const rows = (state.opens || []).filter((i) => state.boxes[i] && state.boxes[i].opened);
   resultsBody.innerHTML = rows.length
     ? `<div class="result-head"><span>상자</span><span>상금</span><span>이름</span></div>
       <ol class="result-list">${rows.map((i) => {
@@ -2453,7 +2594,18 @@ function openResults() {
         return `<li><span>${pad(i + 1, width)}번</span><span>${formatWon(box.amount)}</span><span>${name}</span></li>`;
       }).join("")}</ol>`
     : `<p class="result-empty">아직 연 상자가 없습니다.</p>`;
+}
+
+function openResults() {
+  if (revealOpen || settings.hidden === false) return;
+  resultsView = "list";
+  renderResults();
   results.hidden = false;
+}
+
+function toggleCumulative() {
+  resultsView = resultsView === "sum" ? "list" : "sum";
+  renderResults();
 }
 
 function closeResults() {
@@ -2463,20 +2615,25 @@ function closeResults() {
 function showReveal(index) {
   const box = state.boxes[index];
   const rank = prizeRank(box.amount);
+  const multi = state.tiers.length > 1;
   const power = prizePower(box.amount);
-  const isTop = box.amount === topAmount() && state.tiers.length > 1;
+  const rankClass = multi && rank <= 2 ? "rank-" + rank : "rank-n";
   const width = String(state.boxes.length).length;
+  const ribbon = multi && rank <= 2 ? `<div class="ribbon">${["1등", "2등", "3등"][rank]}</div>` : "";
+  const prizeStyle = "--prize-size:" + prizeCoverSize(box.amount, multi ? rank : 3);
   dim.hidden = false;
   reveal.hidden = false;
   reveal.innerHTML = `
-      <div class="reveal-card">
+      <div class="reveal-card ${rankClass}">
       <div class="rays"></div>
       <div class="shock"></div>
       <p class="reveal-kicker">${pad(index + 1, width)}번 상자</p>
-      ${reduceMotion ? chestMarkup(280, "is-open settled") : openingMarkup()}
-      <div class="prize">
-        ${isTop ? '<div class="ribbon">최고 상금</div>' : ""}
-        <div class="prize-amount">${formatWon(box.amount)}</div>
+      <div class="opening-wrap${reduceMotion ? " is-still" : ""}">
+        ${reduceMotion ? `<div class="opening-still">${chestMarkup(280, "is-open settled")}</div>` : openingMarkup()}
+        <div class="prize ${rankClass}" style="${prizeStyle}">
+          ${ribbon}
+          <div class="prize-amount">${formatWon(box.amount)}</div>
+        </div>
       </div>
       <div class="reveal-actions">
         <button type="button" class="btn calm" id="reclose">이 상자 다시 닫기</button>
@@ -2505,19 +2662,34 @@ function showReveal(index) {
     const hit = boxRect ? toStage(boxRect.left + boxRect.width / 2, boxRect.top + boxRect.height * 0.42) : { x: cx, y: cy };
     const mx = hit.x;
     const my = hit.y;
-    fx.explode(mx, my, 0.7 + power * 0.85);
+    fx.explode(mx, my, 0.85 + power * 0.95);
+    if (rank <= 2 && multi) fx.explode(mx, my - 20, 0.45 + power * 0.35);
     flash();
-    if (rank <= 1) document.body.classList.add("shake");
+    if (rank <= 2 && multi) document.body.classList.add("shake");
   };
   const showPrize = () => {
     const prize = reveal.querySelector(".prize");
-    if (prize) prize.classList.add("in");
+    if (prize) {
+      const amountEl = prize.querySelector(".prize-amount");
+      const wrap = prize.closest(".opening-wrap");
+      if (amountEl && wrap && amountEl.scrollWidth > 0) {
+        const cover = rank === 0 && multi ? 1.02 : rank === 1 && multi ? 0.9 : rank === 2 && multi ? 0.78 : 0.64;
+        const max = wrap.clientWidth * cover;
+        const size = parseFloat(getComputedStyle(amountEl).fontSize) * (max / amountEl.scrollWidth);
+        amountEl.style.fontSize = Math.max(48, size) + "px";
+      }
+      prize.classList.add("in");
+    }
     audio.playFanfare(power);
-    fx.explode(view.w * 0.5, view.h * 0.22, 0.75 + power * 0.4);
-    fx.explode(view.w * 0.1, view.h * 0.2, 0.7 + power * 0.25);
-    fx.explode(view.w * 0.9, view.h * 0.18, 0.7 + power * 0.25);
-    fx.explode(view.w * 0.16, view.h * 0.7, 0.5 + power * 0.2);
-    fx.explode(view.w * 0.84, view.h * 0.66, 0.5 + power * 0.2);
+    const burstView = stageSize();
+    fx.explode(burstView.w * 0.5, burstView.h * 0.22, 0.8 + power * 0.45);
+    fx.explode(burstView.w * 0.1, burstView.h * 0.2, 0.72 + power * 0.28);
+    fx.explode(burstView.w * 0.9, burstView.h * 0.18, 0.72 + power * 0.28);
+    fx.explode(burstView.w * 0.16, burstView.h * 0.7, 0.52 + power * 0.22);
+    fx.explode(burstView.w * 0.84, burstView.h * 0.66, 0.52 + power * 0.22);
+    if (multi && rank <= 2) {
+      fx.treasure(burstView.w * 0.5, burstView.h * 0.58, rank === 0 ? 1.85 : rank === 1 ? 1.25 : 0.82);
+    }
     document.body.classList.remove("shake");
   };
   const showActions = () => {
@@ -2571,32 +2743,34 @@ function showReveal(index) {
   }, popAt);
   later(() => audio.playPour(power), popAt + 620);
   later(showPrize, 3300);
-  if (rank <= 2) {
+  if (multi && rank <= 2) {
     later(() => {
-      const burst = rank === 0 ? 1.7 : rank === 1 ? 1.15 : 0.78;
+      const burst = rank === 0 ? 2.2 : rank === 1 ? 1.55 : 1.05;
       const spots = rank === 0
-        ? [[0.18, 0.16], [0.82, 0.14], [0.5, 0.1], [0.32, 0.42], [0.68, 0.4]]
+        ? [[0.12, 0.14], [0.88, 0.12], [0.5, 0.08], [0.24, 0.4], [0.76, 0.38], [0.5, 0.52]]
         : rank === 1
-          ? [[0.26, 0.18], [0.74, 0.16], [0.5, 0.12]]
-          : [[0.34, 0.2], [0.66, 0.18]];
+          ? [[0.2, 0.16], [0.8, 0.14], [0.5, 0.1], [0.32, 0.4], [0.68, 0.38]]
+          : [[0.28, 0.18], [0.72, 0.16], [0.5, 0.12]];
       const burstView = stageSize();
       spots.forEach(([x, y]) => fx.explode(burstView.w * x, burstView.h * y, burst));
-      audio.playSpark(rank === 0 ? 1.4 : rank === 1 ? 1 : 0.7);
-      flash();
-      if (rank <= 1) document.body.classList.add("shake");
-      later(() => document.body.classList.remove("shake"), rank === 0 ? 620 : 420);
-    }, 3680);
-  }
-  if (rank === 0) {
-    later(() => {
-      const topView = stageSize();
-      fx.explode(topView.w * 0.12, topView.h * 0.28, 1.55);
-      fx.explode(topView.w * 0.88, topView.h * 0.26, 1.55);
-      fx.explode(topView.w * 0.5, topView.h * 0.08, 1.85);
-      audio.playSpark(1.2);
+      audio.playSpark(rank === 0 ? 1.55 : rank === 1 ? 1.15 : 0.82);
       flash();
       document.body.classList.add("shake");
-      later(() => document.body.classList.remove("shake"), 520);
+      later(() => document.body.classList.remove("shake"), rank === 0 ? 760 : rank === 1 ? 540 : 380);
+    }, 3680);
+  }
+  if (multi && rank === 0) {
+    later(() => {
+      const topView = stageSize();
+      fx.explode(topView.w * 0.08, topView.h * 0.24, 2.05);
+      fx.explode(topView.w * 0.92, topView.h * 0.22, 2.05);
+      fx.explode(topView.w * 0.5, topView.h * 0.06, 2.35);
+      fx.explode(topView.w * 0.3, topView.h * 0.62, 1.45);
+      fx.explode(topView.w * 0.7, topView.h * 0.6, 1.45);
+      audio.playSpark(1.45);
+      flash();
+      document.body.classList.add("shake");
+      later(() => document.body.classList.remove("shake"), 680);
     }, 4380);
   }
   later(showActions, 4700);
@@ -2827,6 +3001,7 @@ function bind() {
   resetBtn.addEventListener("click", resetGame);
   document.getElementById("resultsBtn").addEventListener("click", openResults);
   document.getElementById("closeResults").addEventListener("click", closeResults);
+  document.getElementById("cumulativeBtn").addEventListener("click", toggleCumulative);
   let frameViewport = { w: window.innerWidth, h: window.innerHeight };
   window.addEventListener("resize", () => {
     const w = window.innerWidth;
