@@ -1266,6 +1266,19 @@
     60% { transform: translate(-4px, 2px); }
     80% { transform: translate(3px, -1px); }
   }
+  body.shake-open { --shake: 1.8; animation: shake-open .52s linear; }
+  body.shake-open.so-2 { --shake: 1.8; animation-duration: .52s; }
+  body.shake-open.so-1 { --shake: 2.45; animation-duration: .64s; }
+  body.shake-open.so-0 { --shake: 3.2; animation-duration: .78s; }
+  @keyframes shake-open {
+    0%, 100% { transform: translate(0, 0); }
+    12% { transform: translate(calc(-8px * var(--shake)), calc(3px * var(--shake))); }
+    28% { transform: translate(calc(7px * var(--shake)), calc(-3px * var(--shake))); }
+    44% { transform: translate(calc(-6px * var(--shake)), calc(2px * var(--shake))); }
+    60% { transform: translate(calc(5px * var(--shake)), calc(-2px * var(--shake))); }
+    76% { transform: translate(calc(-3px * var(--shake)), calc(1px * var(--shake))); }
+    88% { transform: translate(calc(2px * var(--shake)), 0); }
+  }
 
   #frame { width: 100%; height: 100%; }
   html.desktop-frame, html.desktop-frame body { background: #0c0a08; }
@@ -1800,10 +1813,11 @@ function chestMarkup(size, className, plate) {
     </div>`;
 }
 
-function openingMarkup() {
+function openingMarkup(src) {
+  const file = src || "image/chest_04_opening_2.webm";
   return `
     <div class="opening-stage">
-      <video class="opening-video" src="image/chest_04_opening_2.webm" muted playsinline preload="auto" disablepictureinpicture></video>
+      <video class="opening-video" src="${file}" muted playsinline preload="auto" disablepictureinpicture></video>
     </div>`;
 }
 
@@ -2849,7 +2863,7 @@ function closeReveal() {
   dim.hidden = true;
   reveal.hidden = true;
   reveal.innerHTML = "";
-  document.body.classList.remove("shake");
+  document.body.classList.remove("shake", "shake-open", "so-0", "so-1", "so-2");
   fx.clear();
 }
 
@@ -2928,9 +2942,10 @@ function showReveal(index) {
   const rank = prizeRank(box.amount);
   const multi = state.tiers.length > 1;
   const power = prizePower(box.amount);
-  const rankClass = multi && rank <= 2 ? "rank-" + rank : "rank-n";
+  const topPrize = multi && rank <= 2;
+  const rankClass = topPrize ? "rank-" + rank : "rank-n";
   const width = String(state.boxes.length).length;
-  const ribbon = multi && rank <= 2 ? `<div class="ribbon">${["1등", "2등", "3등"][rank]}</div>` : "";
+  const ribbon = topPrize ? `<div class="ribbon">${["1등", "2등", "3등"][rank]}</div>` : "";
   const prizeStyle = "--prize-size:" + prizeCoverSize(box.amount, multi ? rank : 3);
   dim.hidden = false;
   reveal.hidden = false;
@@ -2940,7 +2955,7 @@ function showReveal(index) {
       <div class="shock"></div>
       <p class="reveal-kicker">${pad(index + 1, width)}번 상자</p>
       <div class="opening-wrap${reduceMotion ? " is-still" : ""}">
-        ${reduceMotion ? `<div class="opening-still">${chestMarkup(280, "is-open settled")}</div>` : openingMarkup()}
+        ${reduceMotion ? `<div class="opening-still">${chestMarkup(280, "is-open settled")}</div>` : openingMarkup(topPrize ? "image/chest_05_goldopening_2.webm" : "")}
         <div class="prize ${rankClass}" style="${prizeStyle}">
           ${ribbon}
           <div class="prize-amount"><span class="prize-halo">${formatWon(box.amount)}</span><span class="prize-fill">${formatWon(box.amount)}</span></div>
@@ -2976,7 +2991,10 @@ function showReveal(index) {
     fx.explode(mx, my, 0.85 + power * 0.95);
     if (rank <= 2 && multi) fx.explode(mx, my - 20, 0.45 + power * 0.35);
     flash();
-    if (rank <= 2 && multi) document.body.classList.add("shake");
+    if (rank <= 2 && multi) {
+      document.body.classList.remove("shake");
+      document.body.classList.add("shake-open", "so-" + rank);
+    }
   };
   const showPrize = () => {
     const prize = reveal.querySelector(".prize");
@@ -3001,7 +3019,7 @@ function showReveal(index) {
     if (multi && rank <= 2) {
       fx.treasure(burstView.w * 0.5, burstView.h * 0.58, rank === 0 ? 1.85 : rank === 1 ? 1.25 : 0.82);
     }
-    document.body.classList.remove("shake");
+    document.body.classList.remove("shake", "shake-open", "so-0", "so-1", "so-2");
   };
   const showActions = () => {
     const actions = reveal.querySelector(".reveal-actions");
@@ -3017,44 +3035,83 @@ function showReveal(index) {
     return;
   }
 
-  const popAt = 1880;
+  const popAt = topPrize ? 3340 : 1880;
+  const prizeAt = popAt + 1020;
+  const goldShiftAt = 1500;
+  const goldHoldUntil = 2680;
+  const openShakeUntil = topPrize ? (rank === 0 ? 4080 : rank === 1 ? 3940 : 3800) : popAt;
   const stage = reveal.querySelector(".opening-stage");
   const video = reveal.querySelector(".opening-video");
   const started = performance.now();
-  audio.playRoll(popAt / 1000);
+  if (topPrize) {
+    audio.playRoll(goldShiftAt / 1000);
+    later(() => audio.stopRoll(), goldShiftAt);
+    later(() => audio.playRoll((openShakeUntil - goldHoldUntil) / 1000), goldHoldUntil);
+  } else {
+    audio.playRoll(popAt / 1000);
+  }
   if (video) {
     video.muted = true;
     const pending = video.play();
     if (pending && pending.catch) pending.catch(() => {});
   }
+  const nudge = (elapsed, amp, freq, yRatio) => {
+    const x = Math.sin(elapsed * 0.001 * freq * Math.PI * 2) * amp;
+    const y = Math.cos(elapsed * 0.001 * freq * 5.4) * amp * yRatio;
+    stage.style.transform = "translate(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px)";
+  };
   const rumble = (now) => {
     if (!revealOpen || !stage) return;
     const elapsed = now - started;
-    if (elapsed >= popAt) {
+    if (!topPrize) {
+      if (elapsed >= popAt) {
+        stage.style.transform = "";
+        return;
+      }
+      const p = elapsed / popAt;
+      nudge(elapsed, 0.4 + p * p * 10, 6 + p * p * 32, 0.35);
+      revealFrame = requestAnimationFrame(rumble);
+      return;
+    }
+    if (elapsed >= openShakeUntil) {
       stage.style.transform = "";
       return;
     }
-    const p = elapsed / popAt;
-    const amp = 0.4 + p * p * 10;
-    const freq = 6 + p * p * 32;
-    const x = Math.sin(elapsed * 0.001 * freq * Math.PI * 2) * amp;
-    const y = Math.cos(elapsed * 0.001 * freq * 5.4) * amp * 0.35;
-    stage.style.transform = "translate(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px)";
+    if (elapsed < goldShiftAt) {
+      const p = elapsed / goldShiftAt;
+      nudge(elapsed, 0.4 + p * p * 2.3, 6 + p * p * 11, 0.35);
+    } else if (elapsed < goldHoldUntil) {
+      stage.style.transform = "";
+    } else {
+      const peak = rank === 0 ? 42 : rank === 1 ? 31 : 22;
+      const freqPeak = rank === 0 ? 54 : rank === 1 ? 46 : 38;
+      let amp;
+      if (elapsed <= popAt) {
+        const u = (elapsed - goldHoldUntil) / (popAt - goldHoldUntil);
+        amp = peak * u * u;
+      } else {
+        const fade = (elapsed - popAt) / (openShakeUntil - popAt);
+        amp = peak * (1 - fade * fade * 0.72);
+      }
+      nudge(elapsed, amp, 12 + (amp / peak) * (freqPeak - 12), 0.42);
+    }
     revealFrame = requestAnimationFrame(rumble);
   };
   revealFrame = requestAnimationFrame(rumble);
 
   later(() => {
-    stopRevealMotion();
-    if (stage) {
-      stage.style.transform = "";
-      stage.classList.add("pop");
+    if (!topPrize) {
+      stopRevealMotion();
+      if (stage) {
+        stage.style.transform = "";
+        stage.classList.add("pop");
+      }
+      if (video) video.playbackRate = 2.25;
     }
-    if (video) video.playbackRate = 2.25;
     burstAt(stage);
   }, popAt);
   later(() => audio.playPour(power), popAt + 620);
-  later(showPrize, 2900);
+  later(showPrize, prizeAt);
   if (multi && rank <= 2) {
     later(() => {
       const burst = rank === 0 ? 2.2 : rank === 1 ? 1.55 : 1.05;
@@ -3069,7 +3126,7 @@ function showReveal(index) {
       flash();
       document.body.classList.add("shake");
       later(() => document.body.classList.remove("shake"), rank === 0 ? 760 : rank === 1 ? 540 : 380);
-    }, 3680);
+    }, prizeAt + 780);
   }
   if (multi && rank === 0) {
     later(() => {
@@ -3083,9 +3140,9 @@ function showReveal(index) {
       flash();
       document.body.classList.add("shake");
       later(() => document.body.classList.remove("shake"), 680);
-    }, 4380);
+    }, prizeAt + 1480);
   }
-  [4800, 5900, 7000].forEach((when, wave) => {
+  [1900, 3000, 4100].forEach((delay, wave) => {
     later(() => {
       const burstView = stageSize();
       const scale = (0.62 + Math.min(power, 1.8) * 0.28) * (1 - wave * 0.14);
@@ -3094,9 +3151,9 @@ function showReveal(index) {
         : [[0.14, 0.2], [0.86, 0.18], [0.4, 0.1], [0.62, 0.14], [0.5, 0.3]];
       spots.forEach(([x, y]) => fx.explode(burstView.w * x, burstView.h * y, scale));
       audio.playSpark(0.55 + Math.min(power, 1.6) * 0.2);
-    }, when);
+    }, prizeAt + delay);
   });
-  later(showActions, 4700);
+  later(showActions, prizeAt + 1800);
 }
 
 function openBox(index) {
